@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GEF_system — 3D-макет очереди на заправке</title>
+<style>
+:root{--bg:#eef0f3;--panel:#fff;--text:#1a1d21;--muted:#667085;--line:#dfe3e8;--btn:#f2f4f7;--on:#1a1d21;--onT:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--panel:#1c1f24;--text:#eceff3;--muted:#98a2b3;--line:#2d3239;--btn:#262a31;--on:#eceff3;--onT:#14161a}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:grid;grid-template-columns:minmax(0,1fr) 340px}
+#view{position:relative;overflow:hidden;min-height:0}
+#view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ov{pointer-events:none}
+#hint{position:absolute;left:12px;bottom:12px;right:12px;font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+aside{background:var(--panel);border-left:1px solid var(--line);padding:18px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:17px;margin:0}
+.sub{color:var(--muted);font-size:12px;margin-top:2px}
+.row{display:grid;gap:6px}
+.types{grid-template-columns:1fr 1fr}
+.acts{grid-template-columns:repeat(4,1fr)}
+button{font:inherit;color:var(--text);background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:9px 6px;cursor:pointer}
+select{font:inherit;color:var(--text);background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+input[type=checkbox]{width:auto;margin-right:8px}
+#gef{border:1px solid var(--line);border-radius:12px;padding:12px;gap:8px}
+#gef a{color:inherit}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid #1c7ed6;outline-offset:1px}
+button.on{background:var(--on);color:var(--onT);border-color:var(--on)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+#card{border-radius:12px;padding:16px;color:#fff;transition:background .25s}
+#cnt{font-size:54px;font-weight:700;line-height:1}
+#lvl{font-size:16px;font-weight:600;margin-top:6px}
+#wait{opacity:.92;font-size:13px}
+.lim{display:grid;grid-template-columns:1fr 70px;gap:6px 10px;align-items:center}
+input{font:inherit;color:var(--text);background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:7px;width:100%}
+.lbl{font-size:12px;color:var(--muted)}
+pre{margin:0;background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+@media (max-width:760px){body{grid-template-columns:1fr;grid-template-rows:minmax(0,52vh) minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="view"><canvas id="ov"></canvas><div id="hint">Клик по полосе — машина заедет в очередь, клик по машине — убрать. Мышь или палец: вращение, колесо или щипок: масштаб.</div></div>
+<aside>
+  <div><h1>Очередь на заправке</h1><div class="sub">3D-макет для GEF_system</div></div>
+  <div class="row types" id="types"></div>
+  <div id="card"><div id="cnt">0</div><div id="lvl"></div><div id="wait"></div></div>
+  <div class="row acts">
+    <button id="add1">+1</button><button id="add5">+5</button><button id="del1">−1</button><button id="clr">Сброс</button>
+  </div>
+  <button id="autoBtn">Включить трафик (авто)</button>
+  <button id="camBtn">Вид камеры (как видит ИИ)</button>
+  <div class="lim">
+    <span class="lbl">Колонок (чётное число)</span><input id="tn" type="number" min="2" max="20" step="2">
+    <span class="lbl">Зелёный: до N машин</span><input id="tg" type="number" min="0" max="60">
+    <span class="lbl">Жёлтый: до N машин</span><input id="ty" type="number" min="0" max="60">
+  </div>
+  <div id="gef" class="row">
+    <div class="lbl"><b>Связь с GEF_system</b> · данные макета (симуляция) попадут на карту выбранной заправки</div>
+    <select id="gst" aria-label="Заправка в GEF_system" disabled></select>
+    <label class="lbl"><input type="checkbox" id="gon" disabled>Отправлять очередь на карту</label>
+    <div id="gmsg" class="lbl" aria-live="polite">Подключаюсь к GEF…</div>
+  </div>
+  <div><div class="lbl" style="margin-bottom:6px">Что уходит в GEF_system</div><pre id="pay"></pre></div>
+  <div class="lbl">Считаются только машины в зоне ожидания (цветной прямоугольник). Машины у колонок и вне зоны в очередь не входят.</div>
+</aside>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const TYPES={
+  petrol:{name:'Бензин',n:8,min:3,g:5,y:13,col:0xe8590c},
+  methane:{name:'Метан',n:12,min:5,g:6,y:16,col:0x1c7ed6},
+  propane:{name:'Пропан',n:6,min:4,g:3,y:8,col:0x7048e8},
+  ev:{name:'Электро',n:8,min:25,g:2,y:6,col:0x15aabf}
+};
+const CAT={petrol:'fuel',methane:'metan',propane:'propan',ev:'elektr'}; // 3D type -> GEF category
+const LV=[{k:'green',t:'Свободно',c:'#2f9e44',h:0x2f9e44},{k:'yellow',t:'Средняя очередь',c:'#f08c00',h:0xf59f00},{k:'red',t:'Большая очередь',c:'#e03131',h:0xe03131}];
+const ZONE={x0:-10,x1:10,z0:4,z1:70},GAP=5.2,LANE=2.6;
+let type='petrol',camMode=false;
+const $=id=>document.getElementById(id);
+const view=$('view'),ov=$('ov'),octx=ov.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+view.insertBefore(renderer.domElement,ov);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xcfe3f5);
+const camera=new THREE.PerspectiveCamera(45,1,0.1,500);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6b7a88,0.95));
+const sun=new THREE.DirectionalLight(0xffffff,0.8);sun.position.set(30,60,50);sun.target.position.set(0,0,25);scene.add(sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,far:200});scene.add(sun);renderer.shadowMap.enabled=true;
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
+function plane(w,d,c,x,y,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(c));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m}
+plane(300,300,0x8fbf7a,0,-0.03,0);
+const road=plane(26,140,0x4a4f57,0,0,20);
+const zoneMat=new THREE.MeshBasicMaterial({color:0x2f9e44,transparent:true,opacity:0.3,depthWrite:false});
+const zone=new THREE.Mesh(new THREE.PlaneGeometry(1,1),zoneMat);
+zone.rotation.x=-Math.PI/2;zone.position.set(0,0.03,(ZONE.z0+ZONE.z1)/2);scene.add(zone);
+const edge=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(p=>new THREE.Vector3(p[0],0,p[1]))),new THREE.LineBasicMaterial({color:0x2f9e44}));
+scene.add(edge);
+
+let station=null,laneX=[],camX=-15.5,camZ=-2.8;
+const LABEL={petrol:'БЕНЗИН',methane:'МЕТАН',propane:'ПРОПАН',ev:'ЭЛЕКТРО'};
+function label(txt,w,h,bg){
+  const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);
+  const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,512,c.height);
+  x.fillStyle='#fff';x.font='bold '+Math.round(c.height*0.58)+'px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,c.height/2+3);
+  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+}
+function buildStation(){
+  if(station)scene.remove(station);
+  const T=TYPES[type],n=T.n,w=n*LANE+3,ev=type==='ev',hex='#'+T.col.toString(16).padStart(6,'0'),zd=ZONE.z1-ZONE.z0;
+  laneX=[...Array(n)].map((_,i)=>(i-(n-1)/2)*LANE);
+  ZONE.x0=-n*LANE/2-1.5;ZONE.x1=n*LANE/2+1.5;
+  const hx=n*LANE/2+3,px=hx+2,bx=hx+3,zf=-4-2.4*(n/2-1)-6,shw=Math.max(12,w*0.85);
+  camX=-shw/2+1.5;camZ=zf+0.8;road.scale.set((n*LANE+44)/26,(90-zf)/140,1);road.position.z=(90+zf)/2;
+  zone.scale.set(n*LANE+3,zd,1);edge.scale.set(n*LANE+3,1,zd);edge.position.set(0,0.05,ZONE.z0+zd/2);
+  cars.forEach(c=>{c.lane%=n;c.g.position.x=laneX[c.lane]});
+  station=new THREE.Group();
+  const B=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
+  const add=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;station.add(o);return o};
+  add(B(w,0.4,8),mat(0xf4f4f4),0,5,0);
+  add(B(w,0.9,8.2),mat(T.col),0,5.65,0);
+  [-1,1].forEach(s=>[-2.8,2.8].forEach(z=>add(B(0.5,5,0.5),mat(0xe9ecef),s*(w/2-0.8),2.5,z)));
+  for(let i=0;i<n-1;i++)add(B(0.08,0.02,66),mat(0xffffff),(laneX[i]+laneX[i+1])/2,0.02,37);
+  for(let k=0;k<n/2;k++){
+    const x=(laneX[2*k]+laneX[2*k+1])/2;
+    add(B(0.9,0.25,5),mat(0xb0b4ba),x,0.12,0);
+    add(B(0.65,ev?2.1:1.9,0.9),mat(T.col),x,ev?1.3:1.2,0);
+    add(B(0.5,0.45,0.95),mat(0x16191d),x,1.75,0);
+    if(ev)add(B(0.7,0.12,0.95),new THREE.MeshBasicMaterial({color:0x66ffe0}),x,2.4,0);
+  }
+  const f=label(LABEL[type],Math.min(w*0.7,12),0.8,hex);f.position.set(0,5.65,4.12);station.add(f);
+  const f2=f.clone();f2.rotation.y=Math.PI;f2.position.z=-4.12;station.add(f2);
+  add(B(0.5,9,0.5),mat(0x666666),px,4.5,2);
+  add(B(3,2.4,0.4),mat(T.col),px,9,2);
+  const p=label(LABEL[type],2.8,1,hex);p.position.set(px,9,2.21);station.add(p);
+  add(B(shw,3.6,6),mat(0xf1efe8),0,1.8,zf-3);
+  add(B(shw+0.1,1.3,6.1),mat(0x6fb3d9),0,1.6,zf-3);
+  add(B(shw+0.6,0.5,6.6),mat(T.col),0,3.85,zf-3);
+  const kk=label('КАССА',6,1.1,'#2b2f36');kk.position.set(0,3.0,zf+0.1);station.add(kk);
+  add(B(0.45,0.35,0.9),mat(0x222831),camX-0.5,4.5,zf+0.4);
+  if(type==='propane'){const t=add(new THREE.CylinderGeometry(1.4,1.4,7,20),mat(0xf1f3f5),hx+8,1.6,12);t.rotation.z=Math.PI/2}
+  if(type==='methane'){add(B(11,0.4,3.6),mat(0x9a9a9a),bx+3.6,0.2,12);for(let i=0;i<4;i++)add(new THREE.CylinderGeometry(1,1,6,18),mat(0x1c7ed6),bx+i*2.4,3.4,12)}
+  if(ev){const s=add(B(w-1,0.15,6),mat(0x1b2a4a),0,6.3,0);s.rotation.x=-0.2}
+  scene.add(station);
+}
+for(let i=0;i<6;i++)[-52,52].forEach(x=>{
+  const z=-30+i*14,t=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.3,1.6,8),mat(0x6b4f2a)),l=new THREE.Mesh(new THREE.ConeGeometry(1.7,4.2,10),mat(0x2f7d3a));
+  t.position.set(x,0.8,z);l.position.set(x,3.4,z);l.castShadow=true;scene.add(t,l);
+});
+
+const PAL=[0xf8f9fa,0x343a40,0x868e96,0x1864ab,0xa61e4d,0xdee2e6,0x5c4033];
+const gB=new THREE.BoxGeometry(1.8,0.7,4),gC=new THREE.BoxGeometry(1.5,0.6,2.1),gR=new THREE.BoxGeometry(1.52,0.1,2.1),gW=new THREE.CylinderGeometry(0.35,0.35,0.25,12),gL=new THREE.BoxGeometry(0.4,0.18,0.06);
+const mW=mat(0x1b1b1b),mG=mat(0x5a7f9c),mH=new THREE.MeshBasicMaterial({color:0xffeaa7}),mT=new THREE.MeshBasicMaterial({color:0xe03131});
+let cars=[];const ST={};
+const laneCars=l=>cars.filter(c=>c.lane===l&&!c.leaving);
+const tz=k=>k?6+(k-1)*GAP:0;
+function addCar(l){
+  if(l==null){let m=1e9;laneX.forEach((_,i)=>{const c=laneCars(i).length;if(c<m){m=c;l=i}})}
+  const z=Math.max(92,...laneCars(l).map(c=>c.g.position.z+7));
+  const g=new THREE.Group(),col=mat(PAL[Math.random()*PAL.length|0]);
+  const P=(geo,m,x,y,zz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,zz);o.castShadow=true;g.add(o);return o};
+  P(gB,col,0,0.75,0);P(gC,mG,0,1.38,-0.2);P(gR,col,0,1.72,-0.2);
+  [[-.9,1.25],[.9,1.25],[-.9,-1.25],[.9,-1.25]].forEach(p=>{P(gW,mW,p[0],0.38,p[1]).rotation.z=Math.PI/2});
+  [-.6,.6].forEach(x=>{P(gL,mH,x,0.8,2.02);P(gL,mT,x,0.8,-2.02)});
+  g.position.set(laneX[l],0,z);g.rotation.y=Math.PI;
+  scene.add(g);cars.push({g,lane:l,svc:3+Math.random()*4,t:0,v:0});
+}
+const addQueue=()=>addCar();
+function removeCar(c){scene.remove(c.g);const i=cars.indexOf(c);if(i>=0)cars.splice(i,1)}
+const inZone=c=>{const p=c.g.position;return !c.leaving&&p.x>=ZONE.x0&&p.x<=ZONE.x1&&p.z>=ZONE.z0&&p.z<=ZONE.z1};
+const clock=new THREE.Clock();let auto=false,nextArr=1,lastCnt=-1;
+function step(dt){
+  laneX.forEach((_,l)=>laneCars(l).forEach((c,k)=>{
+    const p=c.g.position,d=p.z-tz(k);
+    if(d>0.01)p.z-=Math.min(d,Math.min(10,d*3+1.5)*dt);
+    else if(auto&&k===0){c.t+=dt;if(c.t>c.svc){const N=TYPES[type].n,r=c.lane<N/2?c.lane:N-1-c.lane;c.leaving=true;c.v=8;c.dir=c.lane<N/2?-1:1;c.zt=-4-2.4*r}}
+  }));
+  cars.slice().forEach(c=>{if(!c.leaving)return;
+    const g=c.g,p=g.position,tgt=p.z<=c.zt+2.5?(c.dir>0?Math.PI/2:Math.PI*1.5):Math.PI;
+    c.v=Math.min(14,c.v+10*dt);g.rotation.y+=(tgt-g.rotation.y)*Math.min(1,5*dt);
+    p.x+=Math.sin(g.rotation.y)*c.v*dt;p.z+=Math.cos(g.rotation.y)*c.v*dt;
+    if(Math.abs(p.x)>TYPES[type].n*LANE/2+20)removeCar(c);
+  });
+  if(auto){nextArr-=dt;if(nextArr<=0){if(cars.length<90)addCar();nextArr=0.8+Math.random()*1.4}}
+  const n=cars.filter(inZone).length;if(n!==lastCnt){lastCnt=n;update()}
+}
+$('autoBtn').onclick=()=>{auto=!auto;$('autoBtn').className=auto?'on':'';$('autoBtn').textContent=auto?'Трафик идёт (выключить)':'Включить трафик (авто)'};
+function setAutoBtn(){$('autoBtn').className=auto?'on':'';$('autoBtn').textContent=auto?'Трафик идёт (выключить)':'Включить трафик (авто)'}
+function switchType(k){
+  if(k===type)return;
+  ST[type]={cars,auto,nextArr};
+  cars.forEach(c=>c.g.visible=false);
+  type=k;const o=ST[k]||{cars:[],auto:false,nextArr:1};
+  cars=o.cars;auto=o.auto;nextArr=o.nextArr;lastCnt=-1;
+  cars.forEach(c=>c.g.visible=true);
+  setAutoBtn();buildStation();renderTypes();syncLim();update();
+}
+
+function update(){
+  const T=TYPES[type],cnt=cars.filter(inZone).length;
+  const l=cnt<=T.g?0:cnt<=T.y?1:2,w=Math.round(cnt/T.n*T.min);
+  $('cnt').textContent=cnt;$('lvl').textContent=LV[l].t;
+  $('card').style.background=LV[l].c;
+  $('wait').textContent=cnt?'≈ '+Math.max(w,1)+' мин ожидания':'без ожидания';
+  zoneMat.color.set(LV[l].h);edge.material.color.set(LV[l].h);
+  const payload={category:CAT[type],cars:cnt,wait_min:cnt?Math.max(w,1):0,green_max:T.g,yellow_max:T.y};
+  $('pay').textContent=JSON.stringify(payload);window.gefLast=payload;
+  if(window.gefQueueUpdate)window.gefQueueUpdate(payload);
+}
+function renderTypes(){
+  $('types').innerHTML='';
+  Object.keys(TYPES).forEach(k=>{
+    const b=document.createElement('button');b.className=k===type?'on':'';
+    b.innerHTML='<span class="dot" style="background:#'+TYPES[k].col.toString(16).padStart(6,'0')+'"></span>'+TYPES[k].name;
+    b.onclick=()=>switchType(k);
+    $('types').appendChild(b);
+  });
+}
+function syncLim(){$('tn').value=TYPES[type].n;$('tg').value=TYPES[type].g;$('ty').value=TYPES[type].y}
+$('tn').onchange=e=>{const v=Math.min(20,Math.max(2,Math.round((+e.target.value||2)/2)*2));TYPES[type].n=v;e.target.value=v;buildStation();update()};
+$('tg').oninput=e=>{const T=TYPES[type];T.g=Math.max(0,+e.target.value||0);if(T.y<T.g){T.y=T.g;$('ty').value=T.y}update()};
+$('ty').oninput=e=>{const T=TYPES[type];T.y=Math.max(T.g,+e.target.value||0);update()};
+$('add1').onclick=addQueue;
+$('add5').onclick=()=>{for(let i=0;i<5;i++)addQueue()};
+$('del1').onclick=()=>{if(cars.length)removeCar(cars[cars.length-1])};
+$('clr').onclick=()=>{while(cars.length)scene.remove(cars.pop().g);update()};
+
+const cam={th:0.35,ph:1.0,r:100,t:new THREE.Vector3(0,0,32)};
+function setCam(){
+  if(camMode){camera.position.set(camX,4.8,camZ);camera.lookAt(0,0,40);return}
+  const{th,ph,r,t}=cam;
+  camera.position.set(t.x+r*Math.sin(ph)*Math.sin(th),r*Math.cos(ph),t.z+r*Math.sin(ph)*Math.cos(th));
+  camera.lookAt(t);
+}
+$('camBtn').onclick=()=>{
+  camMode=!camMode;
+  camera.fov=camMode?62:45;camera.updateProjectionMatrix();
+  $('camBtn').className=camMode?'on':'';
+  $('camBtn').textContent=camMode?'Обычный вид':'Вид камеры (как видит ИИ)';
+};
+
+const el=renderer.domElement,ptr=new Map(),ray=new THREE.Raycaster(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+let down=null,pinch=0;
+el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===1)down={x:e.clientX,y:e.clientY,moved:false};else{down=null;pinch=0}});
+el.addEventListener('pointermove',e=>{
+  const p=ptr.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(ptr.size===1){
+    if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)down.moved=true;
+    if(down&&down.moved&&!camMode){cam.th-=dx*0.006;cam.ph=Math.min(1.45,Math.max(0.05,cam.ph-dy*0.006))}
+  }else if(ptr.size===2){
+    const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(pinch)cam.r=Math.min(140,Math.max(15,cam.r*pinch/d));pinch=d;
+  }
+});
+function up(e){
+  ptr.delete(e.pointerId);
+  if(e.type==='pointerup'&&down&&!down.moved)pick(e.clientX,e.clientY);
+  down=null;pinch=0;
+}
+el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+el.addEventListener('wheel',e=>{e.preventDefault();cam.r=Math.min(140,Math.max(15,cam.r*(1+e.deltaY*0.001)))},{passive:false});
+function pick(cx,cy){
+  const r=el.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1),camera);
+  const hit=ray.intersectObjects(cars.map(c=>c.g),true)[0];
+  if(hit){let o=hit.object;while(o&&!cars.some(c=>c.g===o))o=o.parent;const c=cars.find(c=>c.g===o);if(c)removeCar(c);return}
+  const p=new THREE.Vector3();
+  if(ray.ray.intersectPlane(ground,p)){let l=0;laneX.forEach((x,i)=>{if(Math.abs(x-p.x)<Math.abs(laneX[l]-p.x))l=i});if(Math.abs(laneX[l]-p.x)<1.4)addCar(l)}
+}
+
+function resize(){
+  const w=view.clientWidth,h=view.clientHeight,d=Math.min(devicePixelRatio||1,2);
+  renderer.setPixelRatio(d);renderer.setSize(w,h,false);
+  ov.width=w*d;ov.height=h*d;octx.setTransform(d,0,0,d,0,0);
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);
+const box=new THREE.Box3(),v=new THREE.Vector3();
+function drawOv(){
+  const w=view.clientWidth,h=view.clientHeight;octx.clearRect(0,0,w,h);
+  if(!camMode)return;
+  octx.lineWidth=2;octx.font='12px system-ui,sans-serif';
+  let n=0;
+  cars.filter(inZone).forEach((c,i)=>{
+    box.setFromObject(c.g);
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(let k=0;k<8;k++){
+      v.set(k&1?box.max.x:box.min.x,k&2?box.max.y:box.min.y,k&4?box.max.z:box.min.z).project(camera);
+      const sx=(v.x+1)/2*w,sy=(1-v.y)/2*h;x0=Math.min(x0,sx);x1=Math.max(x1,sx);y0=Math.min(y0,sy);y1=Math.max(y1,sy);
+    }
+    octx.strokeStyle='#ffd43b';octx.strokeRect(x0,y0,x1-x0,y1-y0);
+    octx.fillStyle='#ffd43b';octx.fillText('car 0.'+(86+(i*7)%13),x0,y0-3);n++;
+  });
+  octx.fillStyle='rgba(0,0,0,.6)';octx.fillRect(10,10,150,26);
+  octx.fillStyle='#fff';octx.fillText('ИИ видит машин: '+n,18,28);
+}
+function loop(){
+  requestAnimationFrame(loop);
+  step(Math.min(clock.getDelta(),0.05));
+  setCam();renderer.render(scene,camera);drawOv();
+}
+buildStation();renderTypes();syncLim();update();resize();loop();
+</script>
+<script type="module">
+const $=id=>document.getElementById(id);
+const CATN={fuel:'Бензин',metan:'Метан',propan:'Пропан',elektr:'Электро'};
+const ERR={auth_required:'Нужно войти как админ: <a href="/admin" target="_blank" rel="noopener">/admin</a>, затем обновите эту страницу.',
+  admin_required:'Нужен аккаунт администратора.',category_not_offered:'У этой заправки нет такой категории — выберите другую заправку.',
+  not_found:'Заправка не найдена.',network:'Нет связи с сервером.',csrf_failed:'Запрос заблокирован. Обновите страницу.'};
+const msg=h=>{$('gmsg').innerHTML=h};
+let bridge,timer=null,lastSent=0;
+async function send(){
+  const sid=+$('gst').value,p=window.gefLast;if(!sid||!p||!$('gon').checked)return;
+  const{category,...reading}=p;
+  try{await bridge.pushQueue(sid,category,reading);lastSent=Date.now();
+    msg('Отправлено '+new Date().toLocaleTimeString()+' · '+CATN[category]+': '+p.cars+' маш.');
+    $('pay').textContent=JSON.stringify({station_id:sid,...p})}
+  catch(e){msg(ERR[e.code]||'Ошибка: '+(e.code||e.message))}
+}
+window.gefQueueUpdate=()=>{if($('gon').checked&&!timer)timer=setTimeout(()=>{timer=null;send()},1500)};  // at most one request per 1.5 s
+setInterval(()=>{if($('gon').checked&&Date.now()-lastSent>60000)send()},15000);  // heartbeat: an unchanged queue must not go stale (grey) on the map
+$('gon').onchange=()=>{if($('gon').checked)send();else msg('Отправка выключена. На карте очередь станет серой через 15 минут.')};
+$('gst').onchange=()=>{if($('gon').checked)send()};
+(async()=>{
+  const off=t=>{msg(t);};
+  try{bridge=await import('/static/js/queue-bridge.js');}catch{return off('Макет открыт отдельно от сервера GEF — работает автономно.')}
+  let items;try{items=(await bridge.readQueue()).items}catch{return off('API GEF недоступен — макет работает автономно.')}
+  if(!items.length)return off('В GEF нет опубликованных заправок. Создайте их в <a href="/admin" target="_blank" rel="noopener">/admin</a>.');
+  items.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.name+' · '+m.categories.map(c=>CATN[c]).join(', ');$('gst').appendChild(o)});
+  $('gst').disabled=false;$('gon').disabled=false;
+  try{const{api}=await import('/static/js/api.js');const u=(await api('/auth/me')).user;
+    msg(u&&u.role==='admin'?'Выберите заправку и включите отправку.':ERR.auth_required)}catch{msg('Выберите заправку и включите отправку.')}
+})();
+</script>
+</body>
+</html>
