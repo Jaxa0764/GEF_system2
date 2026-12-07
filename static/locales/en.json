@@ -340,5 +340,10 @@
   "validationRequired": "Complete this field.",
   "validationShort": "Enter at least {min} characters.",
   "validationRange": "Enter a value within the allowed range.",
-  "approximateDistance": "Approximate distance"
+  "approximateDistance": "Approximate distance",
+  "adminPageSummary": "Current page overview",
+  "adminMatching": "Total matching",
+  "adminOnPage": "On this page",
+  "adminPagePublished": "Published on page",
+  "adminPageDrafts": "Drafts on page"
 }
