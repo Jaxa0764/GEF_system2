@@ -354,5 +354,7 @@
   "searchUsersPlaceholder": "Foydalanuvchini ism yoki username bo‘yicha qidiring",
   "searchSupportPlaceholder": "Murojaat matni yoki ID bo‘yicha qidiring",
   "noUsers": "Bu sahifada foydalanuvchi topilmadi",
-  "noSupportResults": "Mos murojaatlar topilmadi"
+  "noSupportResults": "Mos murojaatlar topilmadi",
+  "e.TELEGRAM_WEBAPP_URL_REQUIRED": "Telegram Mini App uchun HTTPS manzilini sozlang.",
+  "e.TELEGRAM_DELIVERY_FAILED": "Telegram xabarini yuborib bo‘lmadi. Keyinroq qayta urinib ko‘ring."
 }
