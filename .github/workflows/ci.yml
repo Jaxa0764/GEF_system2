@@ -12,6 +12,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.56.0-noble
     timeout-minutes: 25
     services:
       postgres:
@@ -46,8 +48,8 @@ jobs:
       - name: Install Python dependencies
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Install Chromium for browser tests
-        run: python -m playwright install --with-deps chromium
+      - name: Verify bundled Chromium
+        run: python -m playwright install --list
 
       - name: Run backend and browser tests
         run: python -m pytest -q
