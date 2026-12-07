@@ -65,7 +65,7 @@ jobs:
           from gef.db import new_session, engine
           from gef.models import User, Recovery
           inspector = inspect(engine())
-          required = {"users", "stations", "products", "sessions", "recoveries", "telegram_id"}
+          required = {"users", "stations", "products", "sessions", "recoveries"}
           tables = set(inspector.get_table_names())
           assert required - tables == set(), required - tables
           columns = {column["name"] for column in inspector.get_columns("users")}
