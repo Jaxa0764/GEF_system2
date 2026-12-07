@@ -9,7 +9,7 @@ from datetime import timedelta
 from urllib.parse import parse_qsl
 from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, Query
 from fastapi import Header
-from sqlalchemy import select, delete, func
+from sqlalchemy import select, delete, func, or_
 from sqlalchemy.exc import IntegrityError
 from PIL import Image, ImageOps, UnidentifiedImageError
 from .db import get_db, new_session
@@ -446,7 +446,7 @@ def telegram_auth(payload:TelegramData,request:Request,response:Response,db=Depe
 @router.get('/admin/stations')
 def admin_stations(q:str=Query('',max_length=160),category:str|None=None,status:str='all',page:int=Query(1,ge=1),admin=Depends(require_admin),db=Depends(get_db)):
     stmt=select(Station).where(Station.deleted.is_(False))
-    if q: stmt=stmt.where(Station.name.ilike(f'%{q}%'))
+    if q: stmt=stmt.where(or_(Station.name.ilike(f'%{q}%'),Station.address.ilike(f'%{q}%')))
     if category: stmt=stmt.where(Station.products.any(Product.category==category))
     if status in ['published','draft']: stmt=stmt.where(Station.published.is_(status=='published'))
     total=db.scalar(select(func.count()).select_from(stmt.subquery()))
