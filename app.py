@@ -1,7 +1,6 @@
 """Supported Vercel/FastAPI entrypoint. Import is read-only and network-free."""
 import logging
 from pathlib import Path
-from urllib.parse import urlparse
 from fastapi import FastAPI, Request, Depends
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -92,18 +91,3 @@ def favicon():
 
 # Exact mount only. Unknown /api routes and missing assets remain real 404s.
 app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
-
-# DEBUG: show details for admin requests (remove in production)
-@app.get('/debug_admin', include_in_schema=False)
-def debug_admin(request: Request, admin=Depends(require_admin)):
-    # Return useful debug info about the request and session
-    info = {
-        'origin': request.headers.get('origin'),
-        'host': request.headers.get('host'),
-        'secure_cookie': settings().secure_cookie,
-        'session_token': request.cookies.get('gef_session'),
-        'csrf_token': request.state.session.csrf if hasattr(request.state, 'session') else None,
-        'user': admin.username,
-        'role': admin.role,
-    }
-    return info
