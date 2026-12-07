@@ -260,3 +260,29 @@ html[data-theme=dark] #admin-content .pill.admin-publish-state.is-draft{backgrou
  .admin-station-summary article strong{font-size:19px}
 }
 html[data-theme=dark] .admin-station-summary article{background:var(--surface)}
+
+
+/* Station editor: clear sections and product cards */
+.station-editor-form{gap:17px}
+.editor-section{padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:grid;gap:14px}
+.editor-section-heading{display:flex;align-items:flex-start;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.editor-section-heading h3{margin:0;font-size:14px;font-weight:700;letter-spacing:-.2px}
+.editor-section-heading p{margin:4px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
+.editor-step{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:9px;background:var(--accent2);color:var(--accent);font-size:10px;font-weight:750;font-variant-numeric:tabular-nums}
+.product-editor{padding:15px;border:1px solid var(--line);border-radius:11px;background:var(--surface2);display:grid;gap:12px}
+.product-editor+.product-editor{margin-top:10px}
+.product-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.product-editor-head h3{margin:0;font-size:12px;font-weight:700}
+.product-editor .form-grid{gap:12px}
+.add-product-button{justify-self:start}
+.editor-actions{position:sticky;bottom:0;z-index:2;padding:12px 0 3px;background:var(--surface);border-top:1px solid var(--line)}
+html[data-theme=dark] .editor-section{background:var(--surface)}
+html[data-theme=dark] .product-editor{background:var(--surface2)}
+@media(max-width:767px){
+ .editor-section{padding:13px;border-radius:11px;gap:12px}
+ .editor-section-heading{gap:9px;padding-bottom:10px}
+ .editor-section-heading h3{font-size:13px}
+ .product-editor{padding:11px}
+ .editor-actions{gap:8px}
+ .editor-actions .button{flex:1}
+}
