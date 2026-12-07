@@ -40,9 +40,6 @@ async def http_error(request,exc):
 @app.middleware('http')
 async def request_security(request:Request,call_next):
     if request.url.path.startswith('/api/') and request.method not in ['GET','HEAD','OPTIONS']:
-        if request.url.path in ['/api/register-user', '/api/telegram/register-bot-user']:
-            response = await call_next(request)
-            return response
         origin=request.headers.get('origin')
         allowed=settings().origin or str(request.base_url).rstrip('/')
         if request.url.path!='/api/telegram/webhook' and (request.headers.get('X-GEF-Request')!='1' or (origin and origin!=allowed)):
