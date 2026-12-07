@@ -59,22 +59,67 @@ jobs:
         run: |
           alembic upgrade head
           alembic upgrade head
-          python manage.py create-admin --username ci_admin
+          # CI-only account: do not print its one-time recovery code into Actions logs.
+          python manage.py create-admin --username ci_admin >/dev/null
           python - <<'PY'
+          import subprocess
+          import sys
+          import tempfile
+          import time
+          import urllib.error
+          import urllib.request
+
           from sqlalchemy import inspect, select
           from gef.db import new_session, engine
           from gef.models import User, Recovery
+
           inspector = inspect(engine())
           required = {"users", "stations", "products", "sessions", "recoveries"}
           tables = set(inspector.get_table_names())
           assert required - tables == set(), required - tables
           columns = {column["name"] for column in inspector.get_columns("users")}
           assert "telegram_id" in columns
+
+          def wait_until_ready(process, output):
+              for _ in range(80):
+                  if process.poll() is not None:
+                      output.flush()
+                      output.seek(0)
+                      raise RuntimeError("Uvicorn exited early:\\n" + output.read())
+                  try:
+                      with urllib.request.urlopen("http://127.0.0.1:8765/health/ready", timeout=1) as response:
+                          if response.status == 200:
+                              return
+                  except (OSError, urllib.error.URLError):
+                      time.sleep(0.25)
+              output.flush()
+              output.seek(0)
+              raise RuntimeError("Application did not become ready:\\n" + output.read())
+
+          with tempfile.TemporaryFile(mode="w+t") as output:
+              for restart in range(2):
+                  process = subprocess.Popen(
+                      [sys.executable, "-m", "uvicorn", "app:app", "--host", "127.0.0.1", "--port", "8765"],
+                      stdout=output,
+                      stderr=subprocess.STDOUT,
+                  )
+                  try:
+                      wait_until_ready(process, output)
+                  finally:
+                      process.terminate()
+                      try:
+                          process.wait(timeout=10)
+                      except subprocess.TimeoutExpired:
+                          process.kill()
+                          process.wait(timeout=5)
+
+          # A new process and a fresh DB session must still see the provisioned account.
           with new_session() as db:
               admin = db.scalar(select(User).where(User.username == "ci_admin"))
               assert admin is not None and admin.role == "admin"
               assert db.get(Recovery, admin.id) is not None
-          print("PostgreSQL migrations and administrator provisioning verified.")
+
+          print("PostgreSQL migrations, administrator provisioning, app restart and data persistence verified.")
           PY
 
       - name: Run JavaScript geometry tests
