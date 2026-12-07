@@ -224,3 +224,26 @@ html[data-theme=dark] .station-card:hover{border-color:#426b53;box-shadow:0 14px
 }
 html[data-theme=dark] #admin-tabs{background:var(--surface2)}
 html[data-theme=dark] #admin-tabs button.selected{box-shadow:0 2px 8px rgba(0,0,0,.2)}
+
+
+/* Admin station inventory: readable address, live product prices and publication state */
+.admin-result-count{margin-left:auto;min-width:34px;text-align:center;padding:7px 10px;border-radius:8px;background:var(--surface2);color:var(--muted);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.admin-station-name{font-weight:700;color:var(--text);min-width:145px}
+.admin-station-address{margin-top:3px;max-width:230px;color:var(--muted);font-size:10px;line-height:1.45}
+.admin-price-list{display:grid;gap:5px;min-width:145px}
+.admin-price-list>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.admin-price-list>div span{color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.admin-price-list>div strong{font-size:10px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.admin-price-list small{color:var(--muted);font-size:9px}
+#admin-content .pill.admin-publish-state.is-published{background:#e5f4eb;color:#14764c}
+#admin-content .pill.admin-publish-state.is-draft{background:#f1f2f0;color:#737d76}
+.admin-row-actions{display:flex;align-items:center;gap:4px;min-width:190px}
+.admin-row-actions .button{margin:0!important;white-space:nowrap}
+html[data-theme=dark] #admin-content .pill.admin-publish-state.is-published{background:#1d3a2b;color:#8cddb0}
+html[data-theme=dark] #admin-content .pill.admin-publish-state.is-draft{background:#303a33;color:#b0bcb4}
+@media(max-width:767px){
+ .admin-result-count{margin-left:auto}
+ .admin-station-name{min-width:125px}
+ .admin-station-address{max-width:180px}
+ .admin-row-actions{min-width:175px}
+}
