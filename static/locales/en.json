@@ -354,5 +354,7 @@
   "searchUsersPlaceholder": "Search by name or username",
   "searchSupportPlaceholder": "Search message text or ID",
   "noUsers": "No users found on this page",
-  "noSupportResults": "No matching support requests"
+  "noSupportResults": "No matching support requests",
+  "e.TELEGRAM_WEBAPP_URL_REQUIRED": "Configure an HTTPS URL for the Telegram Mini App.",
+  "e.TELEGRAM_DELIVERY_FAILED": "Could not send the Telegram message. Please try again later."
 }
