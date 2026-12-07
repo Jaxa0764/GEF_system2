@@ -77,7 +77,7 @@ def ready(db=Depends(get_db)):
 
 @app.get('/admin',include_in_schema=False)
 def admin_page(admin=Depends(require_admin)):
-    return FileResponse(ROOT/'static/admin.html',headers={'Cache-Control':'no-store'})
+    return FileResponse(ROOT/'static/user.html',headers={'Cache-Control':'no-store'})
 
 @app.get('/',include_in_schema=False)
 @app.get('/favorites',include_in_schema=False)
