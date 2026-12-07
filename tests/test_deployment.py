@@ -120,34 +120,37 @@ def test_clean_checkout_cli_setup_seed_and_restart(tmp_path):
 
 
 def test_telegram_bot_registration_and_miniapp_auto_login(client, monkeypatch):
+    from gef.telegram import webhook_secret
     token = 'test-bot-token-auth'
     monkeypatch.setenv('TELEGRAM_BOT_TOKEN', token)
     settings.cache_clear()
 
-    # 1. Bot registers user when contact is shared
-    bot_payload = {
-        'telegram_id': 987654321,
-        'first_name': 'BotUser',
-        'last_name': 'Test',
-        'username': 'bot_user',
-        'phone_number': '+998901234567'
-    }
-    res = client.post('/api/register-user', json=bot_payload)
-    assert res.status_code == 200
-    data = res.json()
-    assert data['ok'] is True
-    assert data['user']['phone_number'] == '+998901234567'
-    assert data['user']['telegram_id'] == 987654321
+    # Registration happens only through Telegram's authenticated webhook,
+    # which verifies that the shared contact belongs to the sender.
+    webhook_res = client.post(
+        '/api/telegram/webhook',
+        headers={'X-Telegram-Bot-Api-Secret-Token': webhook_secret(token)},
+        json={'update_id': 20, 'message': {
+            'from': {'id': 987654321, 'first_name': 'BotUser', 'last_name': 'Test'},
+            'chat': {'id': 987654321},
+            'contact': {'user_id': 987654321, 'phone_number': '+998901234567'}
+        }}
+    )
+    assert webhook_res.status_code == 200
 
-    # 2. User opens MiniApp in Telegram -> sends init_data to /api/telegram/auth
-    def signed_init_data():
+    # Legacy public registration routes must not accept caller-supplied Telegram IDs.
+    headers = {'X-GEF-Request': '1'}
+    assert client.post('/api/register-user', json={'telegram_id': 987654321}, headers=headers).status_code == 404
+    assert client.post('/api/telegram/register-bot-user', json={'telegram_id': 987654321}, headers=headers).status_code == 404
+
+    def signed_init_data(stamp=None):
         values = {
-            'auth_date': str(int(time.time())),
+            'auth_date': str(stamp or int(time.time())),
             'query_id': 'query_test_123',
             'user': json.dumps({'id': 987654321, 'first_name': 'BotUser', 'last_name': 'Test', 'username': 'bot_user'})
         }
         key = hmac.new(b'WebAppData', token.encode(), hashlib.sha256).digest()
-        values['hash'] = hmac.new(key, '\n'.join(f'{k}={v}' for k, v in sorted(values.items())).encode(), hashlib.sha256).hexdigest()
+        values['hash'] = hmac.new(key, '\\n'.join(f'{k}={v}' for k, v in sorted(values.items())).encode(), hashlib.sha256).hexdigest()
         return urlencode(values)
 
     auth_res = client.post('/api/telegram/auth', json={'init_data': signed_init_data()})
@@ -156,12 +159,8 @@ def test_telegram_bot_registration_and_miniapp_auto_login(client, monkeypatch):
     assert auth_data['authenticated'] is True
     assert auth_data['user']['phone_number'] == '+998901234567'
     assert auth_data['user']['telegram_id'] == 987654321
+    assert client.get('/api/me').json()['user']['telegram_id'] == 987654321
 
-    # 3. MiniApp checks session (/api/me) and user is already logged in!
-    me_res = client.get('/api/me')
-    assert me_res.status_code == 200
-    me_user = me_res.json()['user']
-    assert me_user is not None
-    assert me_user['phone_number'] == '+998901234567'
-    assert me_user['telegram_id'] == 987654321
-
+    # Signed but stale initData cannot be replayed to mint a new session.
+    stale = client.post('/api/telegram/auth', json={'init_data': signed_init_data(int(time.time()) - 600)})
+    assert stale.status_code == 401
