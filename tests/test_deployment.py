@@ -192,7 +192,7 @@ def test_telegram_auth_never_links_an_existing_account_by_username(client, monke
         'user': json.dumps({'id': 7654321, 'first_name': 'Telegram', 'username': 'same_handle'})
     }
     key = hmac.new(b'WebAppData', token.encode(), hashlib.sha256).digest()
-    values['hash'] = hmac.new(key, '\\n'.join(f'{k}={v}' for k, v in sorted(values.items())).encode(), hashlib.sha256).hexdigest()
+    values['hash'] = hmac.new(key, '\n'.join(f'{k}={v}' for k, v in sorted(values.items())).encode(), hashlib.sha256).hexdigest()
     response = client.post('/api/telegram/auth', json={'init_data': urlencode(values)})
 
     assert response.status_code == 200
