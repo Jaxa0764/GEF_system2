@@ -16,7 +16,7 @@ from .db import get_db, new_session
 from .config import settings
 from .errors import AppError
 from .models import User, Session, Recovery, Station, Product, Favorite, Rating, Visit, RouteSession, Support, Audit, utcnow
-from .schemas import Registration, Login, Reset, Names, Password, Preferences, StationInput, RouteInput, Arrival, Stars, Message, Chat, SupportStatus, TelegramData, BotRegistration
+from .schemas import Registration, Login, Reset, Names, Password, Preferences, StationInput, RouteInput, Arrival, Stars, Message, Chat, SupportStatus, TelegramData
 from .security import optional_user, require_user, require_admin, digest, password_hash, password_ok, safe_user, recovery_code, sign_in, aware, limit, client_key
 from .stations import listing, public_station, serialize, stats_map, distance
 from .providers import reverse_geocode, road_route
@@ -342,47 +342,6 @@ def verify_telegram(payload:TelegramData,request:Request,db=Depends(get_db)):
     # Verification only: never grants application membership/admin or logs an account in.
     return {'verified':True,'telegram_id':identity.get('id')}
 
-@router.post('/register-user')
-@router.post('/telegram/register-bot-user')
-def register_bot_user(payload:BotRegistration,request:Request,db=Depends(get_db)):
-    limit(db,'bot_register',client_key(request),120,60)
-    user=db.scalar(select(User).where(User.telegram_id==payload.telegram_id))
-    first_name=(payload.first_name or '').strip() or 'Foydalanuvchi'
-    last_name=(payload.last_name or '').strip()
-    phone=(payload.phone_number or '').strip()
-
-    if user:
-        if first_name: user.first_name=first_name[:80]
-        if last_name: user.last_name=last_name[:80]
-        if phone: user.phone_number=phone[:32]
-        db.commit()
-        return {'ok':True,'action':'updated','user':safe_user(user)}
-
-    raw_username=(payload.username or '').strip().lower()
-    cleaned=re.sub(r'[^a-z0-9_]','',raw_username)[:32]
-    candidate=cleaned if len(cleaned)>=3 else f'tg_{payload.telegram_id}'[:32]
-    base_candidate=candidate[:28]
-    counter=1
-    while db.scalar(select(User.id).where(User.username==candidate)):
-        candidate=f"{base_candidate}_{counter}"[:32]
-        counter+=1
-
-    user=User(
-        username=candidate,
-        first_name=first_name[:80],
-        last_name=last_name[:80],
-        phone_number=phone[:32] if phone else None,
-        telegram_id=payload.telegram_id,
-        role='user',
-        active=True,
-        language='uz',
-        theme='light',
-        password_hash=None
-    )
-    db.add(user)
-    db.commit()
-    return {'ok':True,'action':'created','user':safe_user(user)}
-
 @router.post('/telegram/auth')
 def telegram_auth(payload:TelegramData,request:Request,response:Response,db=Depends(get_db)):
     limit(db,'telegram_auth',client_key(request),30,60)
@@ -396,21 +355,13 @@ def telegram_auth(payload:TelegramData,request:Request,response:Response,db=Depe
     expected=hmac.new(key,check.encode(),hashlib.sha256).hexdigest()
     try: age=time.time()-int(values.get('auth_date','0'))
     except ValueError: raise AppError('TELEGRAM_INVALID',401)
-    if not hmac.compare_digest(provided,expected) or not -300<=age<=86400: raise AppError('TELEGRAM_INVALID',401)
+    if not hmac.compare_digest(provided,expected) or not -30<=age<=300: raise AppError('TELEGRAM_INVALID',401)
     try: identity=json.loads(values.get('user','{}'))
     except ValueError: raise AppError('TELEGRAM_INVALID',401)
     telegram_id=identity.get('id')
     if not telegram_id: raise AppError('TELEGRAM_INVALID',401)
 
     user=db.scalar(select(User).where(User.telegram_id==telegram_id))
-    if not user:
-        tg_username=identity.get('username')
-        if tg_username:
-            user=db.scalar(select(User).where(User.username==tg_username.lower()))
-            if user and not user.telegram_id:
-                user.telegram_id=telegram_id
-                db.commit()
-
     if not user:
         first_name=(identity.get('first_name') or 'Foydalanuvchi').strip()
         last_name=(identity.get('last_name') or '').strip()
