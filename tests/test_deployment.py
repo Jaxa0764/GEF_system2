@@ -10,7 +10,7 @@ import sys
 import time
 from urllib.parse import urlencode
 from sqlalchemy import select
-from gef.models import RateLimit
+from gef.models import RateLimit, User
 from gef.db import new_session,engine
 from gef.config import settings
 
@@ -164,3 +164,34 @@ def test_telegram_bot_registration_and_miniapp_auto_login(client, monkeypatch):
     # Signed but stale initData cannot be replayed to mint a new session.
     stale = client.post('/api/telegram/auth', json={'init_data': signed_init_data(int(time.time()) - 600)})
     assert stale.status_code == 401
+
+def test_telegram_auth_never_links_an_existing_account_by_username(client, monkeypatch):
+    token = 'test-bot-token-linking'
+    monkeypatch.setenv('TELEGRAM_BOT_TOKEN', token)
+    settings.cache_clear()
+
+    local = client.post('/api/auth/register', json={
+        'username': 'same_handle',
+        'password': 'StrongPass123!',
+        'confirm_password': 'StrongPass123!',
+        'first_name': 'Local',
+        'last_name': 'Account',
+        'confirmed': True
+    })
+    assert local.status_code == 201
+    local_id = local.json()['user']['id']
+
+    values = {
+        'auth_date': str(int(time.time())),
+        'query_id': 'linking-test',
+        'user': json.dumps({'id': 7654321, 'first_name': 'Telegram', 'username': 'same_handle'})
+    }
+    key = hmac.new(b'WebAppData', token.encode(), hashlib.sha256).digest()
+    values['hash'] = hmac.new(key, '\\n'.join(f'{k}={v}' for k, v in sorted(values.items())).encode(), hashlib.sha256).hexdigest()
+    response = client.post('/api/telegram/auth', json={'init_data': urlencode(values)})
+
+    assert response.status_code == 200
+    assert response.json()['user']['id'] != local_id
+    with new_session() as db:
+        existing = db.get(User, local_id)
+        assert existing.telegram_id is None
