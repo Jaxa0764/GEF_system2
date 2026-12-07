@@ -350,5 +350,9 @@
   "stationDetailsHint": "Название, адрес и краткое описание.",
   "hoursSectionHint": "График работы и временный статус.",
   "productsSectionHint": "Виды топлива, цены и дополнительные параметры.",
-  "coordinatesSectionHint": "Укажите точное положение на карте."
+  "coordinatesSectionHint": "Укажите точное положение на карте.",
+  "searchUsersPlaceholder": "Поиск по имени или username",
+  "searchSupportPlaceholder": "Поиск по тексту обращения или ID",
+  "noUsers": "На этой странице пользователи не найдены",
+  "noSupportResults": "Подходящие обращения не найдены"
 }
