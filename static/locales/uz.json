@@ -340,5 +340,10 @@
   "validationRequired": "Bu maydonni to‘ldiring.",
   "validationShort": "Kamida {min} belgi kiriting.",
   "validationRange": "Ruxsat etilgan oraliqdagi qiymatni kiriting.",
-  "approximateDistance": "Taxminiy masofa"
+  "approximateDistance": "Taxminiy masofa",
+  "adminPageSummary": "Joriy sahifa ko‘rsatkichlari",
+  "adminMatching": "Filtrga mos jami",
+  "adminOnPage": "Joriy sahifada",
+  "adminPagePublished": "Sahifada e’lon qilingan",
+  "adminPageDrafts": "Sahifada qoralama"
 }
