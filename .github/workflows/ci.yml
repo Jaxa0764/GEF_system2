@@ -13,6 +13,20 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: gef_test
+          POSTGRES_USER: gef
+          POSTGRES_PASSWORD: gef
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gef -d gef_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,6 +48,34 @@ jobs:
 
       - name: Run backend tests
         run: python -m pytest -q
+
+      - name: Verify clean PostgreSQL migrations and administrator provisioning
+        env:
+          APP_ENV: production
+          DATABASE_URL: postgresql+psycopg://gef:gef@localhost:5432/gef_test
+          SESSION_SECRET: ci-only-secret-with-at-least-32-characters
+          APP_ORIGIN: https://gef.example.test
+          ADMIN_PASSWORD: ci-only-admin-password-123
+        run: |
+          alembic upgrade head
+          alembic upgrade head
+          python manage.py create-admin --username ci_admin
+          python - <<'PY'
+          from sqlalchemy import inspect, select
+          from gef.db import new_session, engine
+          from gef.models import User, Recovery
+          inspector = inspect(engine())
+          required = {"users", "stations", "products", "sessions", "recoveries", "telegram_id"}
+          tables = set(inspector.get_table_names())
+          assert required - tables == set(), required - tables
+          columns = {column["name"] for column in inspector.get_columns("users")}
+          assert "telegram_id" in columns
+          with new_session() as db:
+              admin = db.scalar(select(User).where(User.username == "ci_admin"))
+              assert admin is not None and admin.role == "admin"
+              assert db.get(Recovery, admin.id) is not None
+          print("PostgreSQL migrations and administrator provisioning verified.")
+          PY
 
       - name: Run JavaScript geometry tests
         run: node --test tests/geometry.test.mjs
