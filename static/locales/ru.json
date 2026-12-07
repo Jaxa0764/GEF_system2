@@ -345,5 +345,10 @@
   "adminMatching": "Всего по фильтру",
   "adminOnPage": "На текущей странице",
   "adminPagePublished": "Опубликовано на странице",
-  "adminPageDrafts": "Черновики на странице"
+  "adminPageDrafts": "Черновики на странице",
+  "stationDetails": "Данные станции",
+  "stationDetailsHint": "Название, адрес и краткое описание.",
+  "hoursSectionHint": "График работы и временный статус.",
+  "productsSectionHint": "Виды топлива, цены и дополнительные параметры.",
+  "coordinatesSectionHint": "Укажите точное положение на карте."
 }
