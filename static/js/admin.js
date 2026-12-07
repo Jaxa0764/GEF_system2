@@ -7,7 +7,8 @@ import {openPicker} from './maps.js';
 let adminPage=1,adminQuery='',adminCategory='',adminStatus='all',records=[];
 export async function renderAdmin(){
  const root=$('#admin-content');if(state.user?.role!=='admin'){empty(root,'adminForbidden');return}
- $$('[data-admin-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.adminTab===state.adminTab));
+ $('[data-admin-tab]').forEach(b=>{const active=b.dataset.adminTab===state.adminTab;b.classList.toggle('selected',active);b.setAttribute('aria-selected',String(active));b.setAttribute('role','tab')});
+ const addButton=$('#add-station');if(addButton)addButton.hidden=state.adminTab!=='stations';
  root.innerHTML='<p class="notice"><span class="loader"></span>'+escape(t('loading'))+'</p>';
  try{
   if(state.adminTab==='stations')await stationList(root);
@@ -15,6 +16,10 @@ export async function renderAdmin(){
   if(state.adminTab==='support')await supportList(root);
   if(state.adminTab==='audit')await auditList(root);
  }catch(error){root.innerHTML='';showError(error,root)}
+ const titles={stations:'stationsTitle',users:'users',support:'support',audit:'audit'};
+ const heading=document.createElement('div');heading.className='admin-section-heading';
+ heading.innerHTML='<div><p class="eyebrow">GEF SYSTEM / ADMIN</p><h2>'+escape(t(titles[state.adminTab]||'admin'))+'</h2></div><span class="admin-section-mark">'+escape(t('management'))+'</span>';
+ root.prepend(heading);
  hydrate(root);
 }
 function pager(root,hasNext){const wrap=document.createElement('div');wrap.className='pagination';wrap.innerHTML=`<button class="button small secondary" id="admin-prev" ${adminPage===1?'disabled':''}>← ${escape(t('previous'))}</button><span>${number(adminPage)}</span><button class="button small secondary" id="admin-next" ${hasNext?'':'disabled'}>${escape(t('next'))} →</button>`;root.append(wrap);$('#admin-prev').onclick=()=>{adminPage--;renderAdmin()};$('#admin-next').onclick=()=>{adminPage++;renderAdmin()}}
