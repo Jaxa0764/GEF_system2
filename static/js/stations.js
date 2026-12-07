@@ -13,7 +13,30 @@ export function productsHTML(station,category=state.category){
 function hoursShort(s){if(s.is_24h)return '24/7';const weekday=new Intl.DateTimeFormat('en-GB',{weekday:'short',timeZone:'Asia/Tashkent'}).format(new Date());const day=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(weekday);return s.hours?.[String(day)]?.map(x=>x.join('–')).join(', ')||t('closed')}
 export function cardHTML(station,{favoritePage=false}={}){
  const s=station,c=state.category,kind=s.categories?.includes(c)?c:s.categories?.[0]||c,saved=state.favorites.has(s.id);
- return `<article class="station-card" data-station="${s.id}"><div class="card-head"><div class="card-ident"><span class="card-symbol">${icon({fuel:'fuel',metan:'gas',propan:'flame',elektr:'bolt'}[kind])}</span><div><button class="card-name" data-action="detail">${escape(s.name)}</button><span class="card-status ${s.open_now?'':'closed'}"><i></i>${escape(t(s.open_now?'open':'closed'))} · ${escape(hoursShort(s))}</span>${s.demo?`<span class="demo-label">${escape(t('demo'))}</span>`:''}</div></div>${!favoritePage?`<button class="favorite-button ${saved?'saved':''}" data-action="favorite" aria-label="${escape(t(saved?'removeFavorite':'addFavorite'))}" aria-pressed="${saved}">${icon('heart')}</button>`:''}</div><p class="card-address">${escape(s.address)}</p><div class="card-data">${s.unavailable?`<p class="form-error">${escape(t('stationUnavailable'))}</p>`:productsHTML(s,kind)}</div><div class="card-meta"><span class="rating">${icon('star')}${s.rating===null?escape(t('noRatings')):`${escape(number(s.rating,1))} <span class="muted">(${s.rating_count})</span>`}</span><span class="card-distance">${s.distance_m!==null?`${escape(t('approximateDistance'))}: ${escape(dist(s.distance_m))}`:escape(t('distanceUnknown'))}</span></div><p class="card-updated">${escape(t('updated'))}: ${escape(date(s.updated_at))}</p><div class="card-bottom">${favoritePage?`<button class="button secondary" data-action="delete">${icon('trash')}${escape(t('delete'))}</button><button class="button" data-action="route" ${s.unavailable?'disabled':''}>${escape(t('start'))}${icon('arrow')}</button>`:`<button class="button secondary" data-action="detail">${escape(t('details'))}</button><button class="button" data-action="route">${icon('route')}${escape(t('route'))}</button>`}</div></article>`;
+ const status=s.open_now?'open':'closed';
+ return `<article class="station-card" data-station="${escape(s.id)}">
+  <div class="card-head">
+   <div class="card-ident">
+    <span class="card-symbol">${icon({fuel:'fuel',metan:'gas',propan:'flame',elektr:'bolt'}[kind])}</span>
+    <div class="card-title-group">
+     <button class="card-name" data-action="detail">${escape(s.name)}</button>
+     <span class="card-status ${s.open_now?'':'closed'}" aria-label="${escape(t(status))}"><i></i>${escape(t(status))}<span class="card-hours">${escape(hoursShort(s))}</span></span>
+     ${s.demo?`<span class="demo-label">${escape(t('demo'))}</span>`:''}
+    </div>
+   </div>
+   ${!favoritePage?`<button class="favorite-button ${saved?'saved':''}" data-action="favorite" aria-label="${escape(t(saved?'removeFavorite':'addFavorite'))}" aria-pressed="${saved}">${icon('heart')}</button>`:''}
+  </div>
+  <p class="card-address"><span class="card-address-icon">${icon('pin')}</span><span>${escape(s.address)}</span></p>
+  <div class="card-data">${s.unavailable?`<p class="form-error">${escape(t('stationUnavailable'))}</p>`:productsHTML(s,kind)}</div>
+  <div class="card-meta">
+   <span class="rating">${icon('star')}${s.rating===null?escape(t('noRatings')):`${escape(number(s.rating,1))} <span class="muted">(${escape(number(s.rating_count))})</span>`}</span>
+   <span class="card-distance">${icon('near')}${s.distance_m!==null?`${escape(dist(s.distance_m))}`:escape(t('distanceUnknown'))}</span>
+  </div>
+  <p class="card-updated">${escape(t('updated'))}: ${escape(date(s.updated_at))}</p>
+  <div class="card-bottom">
+   ${favoritePage?`<button class="button secondary" data-action="delete">${icon('trash')}${escape(t('delete'))}</button><button class="button" data-action="route" ${s.unavailable?'disabled':''}>${escape(t('start'))}${icon('arrow')}</button>`:`<button class="button secondary" data-action="detail">${escape(t('details'))}</button><button class="button" data-action="route">${icon('route')}${escape(t('route'))}</button>`}
+  </div>
+ </article>`;
 }
 export function bindCards(root,stations){
  const items=new Map(stations.map(s=>[String(s.id),s]));
