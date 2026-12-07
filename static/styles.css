@@ -247,3 +247,16 @@ html[data-theme=dark] #admin-content .pill.admin-publish-state.is-draft{backgrou
  .admin-station-address{max-width:180px}
  .admin-row-actions{min-width:175px}
 }
+
+
+/* Compact station inventory overview */
+.admin-station-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 13px}
+.admin-station-summary article{display:flex;flex-direction:column;gap:7px;min-width:0;padding:13px 15px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.admin-station-summary article span{color:var(--muted);font-size:10px;font-weight:550}
+.admin-station-summary article strong{font-size:21px;line-height:1.1;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+@media(max-width:767px){
+ .admin-station-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .admin-station-summary article{padding:11px 12px}
+ .admin-station-summary article strong{font-size:19px}
+}
+html[data-theme=dark] .admin-station-summary article{background:var(--surface)}
