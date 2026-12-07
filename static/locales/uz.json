@@ -350,5 +350,9 @@
   "stationDetailsHint": "Nomi, manzili va qisqacha tavsifi.",
   "hoursSectionHint": "Ish jadvali va vaqtinchalik holat.",
   "productsSectionHint": "Yoqilg‘i turlari, narxlar va qo‘shimcha ko‘rsatkichlar.",
-  "coordinatesSectionHint": "Xaritada aniq joylashuvni belgilang."
+  "coordinatesSectionHint": "Xaritada aniq joylashuvni belgilang.",
+  "searchUsersPlaceholder": "Foydalanuvchini ism yoki username bo‘yicha qidiring",
+  "searchSupportPlaceholder": "Murojaat matni yoki ID bo‘yicha qidiring",
+  "noUsers": "Bu sahifada foydalanuvchi topilmadi",
+  "noSupportResults": "Mos murojaatlar topilmadi"
 }
