@@ -150,7 +150,7 @@ def test_telegram_bot_registration_and_miniapp_auto_login(client, monkeypatch):
             'user': json.dumps({'id': 987654321, 'first_name': 'BotUser', 'last_name': 'Test', 'username': 'bot_user'})
         }
         key = hmac.new(b'WebAppData', token.encode(), hashlib.sha256).digest()
-        values['hash'] = hmac.new(key, '\\n'.join(f'{k}={v}' for k, v in sorted(values.items())).encode(), hashlib.sha256).hexdigest()
+        values['hash'] = hmac.new(key, '\n'.join(f'{k}={v}' for k, v in sorted(values.items())).encode(), hashlib.sha256).hexdigest()
         return urlencode(values)
 
     auth_res = client.post('/api/telegram/auth', json={'init_data': signed_init_data()})
