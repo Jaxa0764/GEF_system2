@@ -125,6 +125,11 @@ def test_telegram_bot_registration_and_miniapp_auto_login(client, monkeypatch):
     monkeypatch.setenv('TELEGRAM_BOT_TOKEN', token)
     settings.cache_clear()
 
+    async def fake_send_telegram_message(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr('gef.api.send_telegram_message', fake_send_telegram_message)
+
     # Registration happens only through Telegram's authenticated webhook,
     # which verifies that the shared contact belongs to the sender.
     webhook_res = client.post(
