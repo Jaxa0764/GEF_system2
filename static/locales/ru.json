@@ -354,5 +354,7 @@
   "searchUsersPlaceholder": "Поиск по имени или username",
   "searchSupportPlaceholder": "Поиск по тексту обращения или ID",
   "noUsers": "На этой странице пользователи не найдены",
-  "noSupportResults": "Подходящие обращения не найдены"
+  "noSupportResults": "Подходящие обращения не найдены",
+  "e.TELEGRAM_WEBAPP_URL_REQUIRED": "Укажите HTTPS-адрес Telegram Mini App.",
+  "e.TELEGRAM_DELIVERY_FAILED": "Не удалось отправить сообщение в Telegram. Попробуйте позже."
 }
