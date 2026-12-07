@@ -345,5 +345,10 @@
   "adminMatching": "Total matching",
   "adminOnPage": "On this page",
   "adminPagePublished": "Published on page",
-  "adminPageDrafts": "Drafts on page"
+  "adminPageDrafts": "Drafts on page",
+  "stationDetails": "Station details",
+  "stationDetailsHint": "Name, address and a short description.",
+  "hoursSectionHint": "Opening schedule and temporary status.",
+  "productsSectionHint": "Fuel types, prices and additional details.",
+  "coordinatesSectionHint": "Set the exact location on the map."
 }
