@@ -345,5 +345,10 @@
   "adminMatching": "Filtrga mos jami",
   "adminOnPage": "Joriy sahifada",
   "adminPagePublished": "Sahifada e’lon qilingan",
-  "adminPageDrafts": "Sahifada qoralama"
+  "adminPageDrafts": "Sahifada qoralama",
+  "stationDetails": "Shoxobcha ma’lumotlari",
+  "stationDetailsHint": "Nomi, manzili va qisqacha tavsifi.",
+  "hoursSectionHint": "Ish jadvali va vaqtinchalik holat.",
+  "productsSectionHint": "Yoqilg‘i turlari, narxlar va qo‘shimcha ko‘rsatkichlar.",
+  "coordinatesSectionHint": "Xaritada aniq joylashuvni belgilang."
 }
