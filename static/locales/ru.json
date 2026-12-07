@@ -340,5 +340,10 @@
   "validationRequired": "Заполните это поле.",
   "validationShort": "Введите не менее {min} символов.",
   "validationRange": "Введите значение в допустимом диапазоне.",
-  "approximateDistance": "Примерное расстояние"
+  "approximateDistance": "Примерное расстояние",
+  "adminPageSummary": "Показатели текущей страницы",
+  "adminMatching": "Всего по фильтру",
+  "adminOnPage": "На текущей странице",
+  "adminPagePublished": "Опубликовано на странице",
+  "adminPageDrafts": "Черновики на странице"
 }
