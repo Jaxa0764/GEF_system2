@@ -350,5 +350,9 @@
   "stationDetailsHint": "Name, address and a short description.",
   "hoursSectionHint": "Opening schedule and temporary status.",
   "productsSectionHint": "Fuel types, prices and additional details.",
-  "coordinatesSectionHint": "Set the exact location on the map."
+  "coordinatesSectionHint": "Set the exact location on the map.",
+  "searchUsersPlaceholder": "Search by name or username",
+  "searchSupportPlaceholder": "Search message text or ID",
+  "noUsers": "No users found on this page",
+  "noSupportResults": "No matching support requests"
 }
