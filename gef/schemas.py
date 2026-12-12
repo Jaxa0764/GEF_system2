@@ -115,7 +115,24 @@ class StationInput(Point):
 
 class AIQueueReading(Strict):
     station_id: int = Field(gt=0, strict=True)
-    camera_id: str = Field(min_length=3, max_length=64, pattern=r'^[A-Za-z0-9_-]+
+    camera_id: str = Field(min_length=3, max_length=64)
+    category: Literal['fuel', 'metan', 'propan', 'elektr']
+    cars: int = Field(ge=0, le=500, strict=True)
+    captured_at: datetime
+    @field_validator('camera_id')
+    @classmethod
+    def valid_camera_id(cls, value):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{3,64}", value):
+            raise ValueError('CAMERA_ID_INVALID')
+        return value
+    @field_validator('captured_at')
+    @classmethod
+    def timezone_required(cls, value):
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError('TIMEZONE_REQUIRED')
+        return value
+
+class RouteInput(Point):
     station_id: int = Field(gt=0)
     origin_kind: Literal['live','manual']
     route_id: str | None = Field(default=None, max_length=64)
