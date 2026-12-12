@@ -350,5 +350,6 @@
   "e.CAMERA_UNAUTHORIZED": "AI kamera API kaliti noto‘g‘ri.",
   "e.CAMERA_TIMESTAMP_INVALID": "Kamera vaqti noto‘g‘ri yoki juda eski.",
   "e.CATEGORY_NOT_OFFERED": "Bu stansiyada tanlangan xizmat mavjud emas.",
-  "e.CAMERA_READING_OUT_OF_ORDER": "Eski kamera o‘lchovi rad etildi."
+  "e.CAMERA_READING_OUT_OF_ORDER": "Eski kamera o‘lchovi rad etildi.",
+  "e.TELEGRAM_WEBAPP_URL_REQUIRED": "Mini ilovani ochish uchun HTTPS Telegram manzili sozlanmagan."
 }
