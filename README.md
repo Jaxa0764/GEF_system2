@@ -193,8 +193,7 @@ GEF_CAMERA_API_KEY=PASTE_THE_SAME_RAILWAY_SECRET_HERE
 GEF_STATION_ID=YOUR_NUMERIC_STATION_ID
 GEF_CATEGORY=fuel
 GEF_CAMERA_ID=hicamera_01
-GEF_CAMERA_DEVICE=/dev/video2
-GEF_CLASS_NAME=toy_car
+GEF_CAMERA_DEVICE=/dev/video0
 GEF_SEND_INTERVAL_SECONDS=20
 ```
 
@@ -208,8 +207,14 @@ python railway_sender.py
 
 On the first run, click the corners of the lane/ROI polygon, then press
 **Enter** to save it. The polygon is stored at `~/GEF_AI/roi.json`; subsequent
-runs load it automatically. Press **Q** in the preview window to stop. The
-script runs inference on the laptop CPU and sends only the count JSON.
+runs load it automatically. Press **Q** in the preview window to stop.
+
+The script defaults to the existing `~/GEF_AI/runs/detect/runs/gef_toycar/weights/best.pt`
+model and detects all classes in that model. When the model has multiple classes,
+set `GEF_CLASS_NAME` to the exact class name to restrict detection. The default
+camera is `/dev/video0` (external Huawei HiCamera in the current device listing);
+`/dev/video2` is the laptop camera in the current setup. Inference runs locally
+on the laptop CPU and only the count JSON is sent to Railway.
 
 
 ## Maps, routing and addresses
