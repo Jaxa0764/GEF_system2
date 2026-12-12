@@ -166,6 +166,50 @@ shown in gray. Set `GEF_QUEUE_FRESH_SECONDS` to change this (30–3600 seconds).
    the queue table is added by migration `0003_ai_camera_queue`.
 5. After deployment, send a test JSON reading from the laptop and check the
    station card and map. The same key is never returned by `/api/config`.
+### Run the local GEF AI sender
+
+The sender script is `tools/ai_camera_railway.py`. It uses the locally trained
+YOLO model and camera, saves the ROI polygon the first time it runs, and reuses
+that saved polygon on later runs.
+
+After this branch is merged, download the sender into the existing AI project:
+
+```bash
+cd ~/GEF_AI
+curl -L "https://raw.githubusercontent.com/Jaxa0764/GEF_system2/feature/ai-camera-queue-railway/tools/ai_camera_railway.py" -o railway_sender.py
+```
+
+Get the station ID from the public station list (find your actual station name
+and copy its numeric `id`):
+
+```bash
+curl -s "https://gefsystem2-production.up.railway.app/api/stations?category=fuel"
+```
+
+Create or edit `~/GEF_AI/.env` locally. Do not add this file to GitHub:
+
+```dotenv
+GEF_CAMERA_API_KEY=PASTE_THE_SAME_RAILWAY_SECRET_HERE
+GEF_STATION_ID=YOUR_NUMERIC_STATION_ID
+GEF_CATEGORY=fuel
+GEF_CAMERA_ID=hicamera_01
+GEF_CAMERA_DEVICE=/dev/video2
+GEF_CLASS_NAME=toy_car
+GEF_SEND_INTERVAL_SECONDS=20
+```
+
+Start it using the AI project's existing virtual environment:
+
+```bash
+cd ~/GEF_AI
+source .venv/bin/activate
+python railway_sender.py
+```
+
+On the first run, click the corners of the lane/ROI polygon, then press
+**Enter** to save it. The polygon is stored at `~/GEF_AI/roi.json`; subsequent
+runs load it automatically. Press **Q** in the preview window to stop. The
+script runs inference on the laptop CPU and sends only the count JSON.
 
 
 ## Maps, routing and addresses
