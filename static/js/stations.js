@@ -15,7 +15,8 @@ function queueBadge(station, category){
  const queue=station.queue?.[category];
  const fresh=queue&&!queue.stale&&['green','yellow','red'].includes(queue.status);
  const status=fresh?queue.status:'unknown';
- const label=fresh?(`${queue.cars} ${t('queueCars',{n:queue.cars})} · ${t('queue'+status[0].toUpperCase()+status.slice(1))}`):t('queueUnknown');
+ const statusKey='queue'+status[0].toUpperCase()+status.slice(1);
+ const label=fresh?(`${queue.cars} ${t('queueCars',{n:queue.cars})} · ${t(statusKey)}`):t('queueUnknown');
  return `<span class="queue-badge ${status}">${escape(label)}</span>`;
 }
 export function cardHTML(station,{favoritePage=false}={}){
