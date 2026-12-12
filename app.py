@@ -72,7 +72,7 @@ def live():
 def ready(db=Depends(get_db)):
     db.execute(text('SELECT 1'))
     version=db.scalar(text('SELECT version_num FROM alembic_version'))
-    if version not in ['0001_initial', '0002_telegram_fields']: raise AppError('MIGRATIONS_REQUIRED',503)
+    if version not in ['0001_initial', '0002_telegram_fields', '0003_ai_camera_queue']: raise AppError('MIGRATIONS_REQUIRED',503)
     return {'status':'ready'}
 
 @app.get('/admin',include_in_schema=False)
