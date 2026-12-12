@@ -42,10 +42,15 @@ export function updateMarkers(stations){
  }
  for(const group of groups.values()){
   const s=group[0];
-  const marker=L.marker([s.latitude,s.longitude],{icon:L.divIcon({className:'station-marker',html:group.length>1?String(group.length):icon({fuel:'fuel',metan:'gas',propan:'flame',elektr:'bolt'}[state.category]),iconSize:[32,36],iconAnchor:[16,36]})});
+  const queue=s.queue?.[state.category]||null;
+  const fresh=queue&&!queue.stale&&['green','yellow','red'].includes(queue.status);
+  const queueStatus=fresh?queue.status:'unknown';
+  const queueLabel=fresh?(queue.cars+' '+t('queueCars',{n:queue.cars})+' · '+t('queue'+queueStatus[0].toUpperCase()+queueStatus.slice(1))):t('queueUnknown');
+  const markerClass=group.length>1?'station-marker cluster-marker':'station-marker queue-'+queueStatus;
+  const marker=L.marker([s.latitude,s.longitude],{icon:L.divIcon({className:markerClass,html:group.length>1?String(group.length):icon({fuel:'fuel',metan:'gas',propan:'flame',elektr:'bolt'}[state.category]),iconSize:[32,36],iconAnchor:[16,36]})});
   if(group.length>1){marker.on('click',()=>map.fitBounds(group.map(x=>[x.latitude,x.longitude]),{maxZoom:16,padding:[30,30]}))}
   else{
-   const content=document.createElement('div');content.innerHTML=`<b>${escape(s.name)}</b><span>${escape(s.address)}</span><br><span class="card-status ${s.open_now?'':'closed'}">${escape(t(s.open_now?'open':'closed'))}</span><button class="button small">${escape(t('route'))}</button>`;
+   const content=document.createElement('div');content.innerHTML=`<b>${escape(s.name)}</b><span>${escape(s.address)}</span><br><span class="card-status ${s.open_now?'':'closed'}">${escape(t(s.open_now?'open':'closed'))}</span><br><span class="queue-badge ${queueStatus}">${escape(queueLabel)}</span><button class="button small">${escape(t('route'))}</button>`;
    $('button',content).onclick=()=>emit('route-request',s);marker.bindPopup(content);
   }
   marker.addTo(markers);
