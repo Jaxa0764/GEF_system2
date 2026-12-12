@@ -172,16 +172,6 @@ class BotRegistration(BaseModel):
     last_name: str = Field(default='', max_length=80)
     username: str = Field(default='', max_length=64)
     phone_number: str = Field(default='', max_length=32)
-)
-    category: Literal['fuel', 'metan', 'propan', 'elektr']
-    cars: int = Field(ge=0, le=500, strict=True)
-    captured_at: datetime
-    @field_validator('captured_at')
-    @classmethod
-    def timezone_required(cls, value):
-        if value.tzinfo is None or value.utcoffset() is None:
-            raise ValueError('TIMEZONE_REQUIRED')
-        return value
 
 class RouteInput(Point):
     station_id: int = Field(gt=0)
