@@ -345,5 +345,10 @@
   "queueGreen": "Erkin",
   "queueYellow": "O‘rtacha band",
   "queueRed": "Band",
-  "queueUnknown": "Navbat holati noma’lum"
+  "queueUnknown": "Navbat holati noma’lum",
+  "e.CAMERA_INGEST_UNCONFIGURED": "AI kamera API kaliti serverda sozlanmagan.",
+  "e.CAMERA_UNAUTHORIZED": "AI kamera API kaliti noto‘g‘ri.",
+  "e.CAMERA_TIMESTAMP_INVALID": "Kamera vaqti noto‘g‘ri yoki juda eski.",
+  "e.CATEGORY_NOT_OFFERED": "Bu stansiyada tanlangan xizmat mavjud emas.",
+  "e.CAMERA_READING_OUT_OF_ORDER": "Eski kamera o‘lchovi rad etildi."
 }
