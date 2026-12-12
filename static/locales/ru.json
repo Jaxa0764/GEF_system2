@@ -345,5 +345,10 @@
   "queueGreen": "Свободно",
   "queueYellow": "Средняя загруженность",
   "queueRed": "Загружено",
-  "queueUnknown": "Нет данных о очереди"
+  "queueUnknown": "Нет данных о очереди",
+  "e.CAMERA_INGEST_UNCONFIGURED": "Ключ API AI-камеры не настроен на сервере.",
+  "e.CAMERA_UNAUTHORIZED": "Неверный ключ API AI-камеры.",
+  "e.CAMERA_TIMESTAMP_INVALID": "Время кадра неверное или слишком старое.",
+  "e.CATEGORY_NOT_OFFERED": "На этой станции нет выбранной услуги.",
+  "e.CAMERA_READING_OUT_OF_ORDER": "Устаревшее показание камеры отклонено."
 }
