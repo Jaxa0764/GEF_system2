@@ -2,7 +2,7 @@ import math
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from sqlalchemy import select, func
-from .models import Station, Product, Rating, Visit, utcnow
+from .models import Station, Product, Rating, Visit, QueueState, utcnow
 from .config import settings
 from .security import aware
 from .errors import AppError
@@ -33,6 +33,34 @@ def is_open(station, now=None):
             return True
     return False
 
+def queue_snapshot(station, now=None):
+    """Newest camera reading per category, with expired readings marked unknown."""
+    try:
+        fresh_seconds = max(30, min(3600, int(settings().queue_fresh_seconds)))
+    except (TypeError, ValueError):
+        fresh_seconds = 75
+    now = now or utcnow()
+    result = {}
+    rows = sorted(
+        station.queue_states,
+        key=lambda row: aware(row.received_at),
+        reverse=True,
+    )
+    for row in rows:
+        if row.category in result:
+            continue
+        age = max(0, int((now - aware(row.received_at)).total_seconds()))
+        stale = age > fresh_seconds
+        result[row.category] = {
+            "cars": None if stale else row.cars,
+            "status": "unknown" if stale else row.status,
+            "stale": stale,
+            "captured_at": aware(row.captured_at).isoformat(),
+            "received_at": aware(row.received_at).isoformat(),
+            "age_seconds": age,
+        }
+    return result
+
 def serialize(station, stats=None, origin=None):
     avg, count, visits = stats or (None,0,0)
     products=[]
@@ -43,7 +71,7 @@ def serialize(station, stats=None, origin=None):
         products.append(data)
     return {key:getattr(station,key) for key in ['id','name','address','descriptions','latitude','longitude','hours','is_24h','override','published','demo','updated_at']} | {
         'categories': sorted({p.category for p in station.products}, key=CATEGORIES.index),
-        'products':products, 'open_now':is_open(station), 'rating':round(float(avg),1) if avg is not None else None,
+        'products':products, 'open_now':is_open(station), 'queue':queue_snapshot(station), 'rating':round(float(avg),1) if avg is not None else None,
         'rating_count':count, 'visits':visits,
         'distance_m':round(distance(*origin,station.latitude,station.longitude)) if origin else None,
         'distance_kind':'approximate' if origin else None,
@@ -88,4 +116,4 @@ def listing(db, category='fuel', sort='default', opened=False, grade=None, unit=
     result.sort(key=lambda item:item[0])
     total=len(result)
     subset=result[(page-1)*per_page:page*per_page]
-    return {'items':[serialize(s,stats.get(s.id),origin) for _,s in subset], 'total':total,'page':page,'per_page':per_page,'comparison_unit':unit,'pressure_unit':pressure_unit, 'map_items':[{k:v for k,v in serialize(s,stats.get(s.id),origin).items() if k in ['id','name','address','latitude','longitude','open_now','categories']} for _,s in result[:1000]], 'map_limit':1000}
+    return {'items':[serialize(s,stats.get(s.id),origin) for _,s in subset], 'total':total,'page':page,'per_page':per_page,'comparison_unit':unit,'pressure_unit':pressure_unit, 'map_items':[{k:v for k,v in serialize(s,stats.get(s.id),origin).items() if k in ['id','name','address','latitude','longitude','open_now','categories','queue']} for _,s in result[:1000]], 'map_limit':1000}

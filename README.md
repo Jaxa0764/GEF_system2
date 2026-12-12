@@ -112,6 +112,110 @@ Full steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 The files are deployment-ready source, **not evidence that either account has been deployed**. Configure the production database/provider URLs and verify on the resulting HTTPS domain.
 
+## AI camera queue integration
+
+The GEF AI laptop keeps the camera and YOLO model local. It sends only a small
+JSON count to this FastAPI application; camera frames and video are never
+uploaded.
+
+- Endpoint: `POST https://gefsystem2-production.up.railway.app/api/ai/queue`
+- Required headers: `X-GEF-Request: 1` and `X-GEF-Camera-Key: <secret>`
+- Payload timestamp: ISO 8601 with a timezone, e.g. `2026-12-12T13:40:00+05:00`
+- Recommended cadence: one analyzed frame every 20 seconds.
+
+Example body:
+
+```json
+{
+  "station_id": 12,
+  "camera_id": "hicamera_01",
+  "category": "fuel",
+  "cars": 6,
+  "captured_at": "2026-12-12T13:40:00+05:00"
+}
+```
+
+`station_id` must be the numeric ID of a published station that offers the
+submitted category (`fuel`, `metan`, `propan`, or `elektr`). Get IDs from
+`GET /api/stations?category=fuel`. Keep `camera_id` stable between readings.
+
+The server calculates the status; the laptop sends only the observed count:
+
+- Default thresholds: `0–3` cars are `green`, `4–6` are `yellow`, and `7+` are `red`.
+- Change `GEF_QUEUE_GREEN_MAX` and `GEF_QUEUE_YELLOW_MAX` in Railway Variables to tune those ranges; the server enforces a yellow threshold above the green threshold.
+
+The latest count is included in station and map responses. The map marker and
+station card show the matching traffic-light status for the selected category.
+Readings older than 75 seconds are automatically treated as `unknown` and
+shown in gray. Set `GEF_QUEUE_FRESH_SECONDS` to change this (30–3600 seconds).
+
+### Railway and laptop setup
+
+1. Set `GEF_CAMERA_API_KEY` in Railway Variables to a random secret containing
+   at least 32 characters. Set `GEF_QUEUE_FRESH_SECONDS=75`.
+2. Put exactly the same API key in the laptop's local `GEF_AI/.env` file. Do
+   not commit that file or paste the key into frontend JavaScript.
+3. Generate a fresh key locally with:
+
+   ```bash
+   python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+4. The Railway deploy runs `alembic upgrade head` as its pre-deploy command;
+   the queue table is added by migration `0003_ai_camera_queue`.
+5. After deployment, send a test JSON reading from the laptop and check the
+   station card and map. The same key is never returned by `/api/config`.
+### Run the local GEF AI sender
+
+The sender script is `tools/ai_camera_railway.py`. It uses the locally trained
+YOLO model and camera, saves the ROI polygon the first time it runs, and reuses
+that saved polygon on later runs.
+
+After this branch is merged, download the sender into the existing AI project:
+
+```bash
+cd ~/GEF_AI
+curl -L "https://raw.githubusercontent.com/Jaxa0764/GEF_system2/feature/ai-camera-queue-railway/tools/ai_camera_railway.py" -o railway_sender.py
+```
+
+Get the station ID from the public station list (find your actual station name
+and copy its numeric `id`):
+
+```bash
+curl -s "https://gefsystem2-production.up.railway.app/api/stations?category=fuel"
+```
+
+Create or edit `~/GEF_AI/.env` locally. Do not add this file to GitHub:
+
+```dotenv
+GEF_CAMERA_API_KEY=PASTE_THE_SAME_RAILWAY_SECRET_HERE
+GEF_STATION_ID=YOUR_NUMERIC_STATION_ID
+GEF_CATEGORY=fuel
+GEF_CAMERA_ID=hicamera_01
+GEF_CAMERA_DEVICE=/dev/video0
+GEF_SEND_INTERVAL_SECONDS=20
+```
+
+Start it using the AI project's existing virtual environment:
+
+```bash
+cd ~/GEF_AI
+source .venv/bin/activate
+python railway_sender.py
+```
+
+On the first run, click the corners of the lane/ROI polygon, then press
+**Enter** to save it. The polygon is stored at `~/GEF_AI/roi.json`; subsequent
+runs load it automatically. Press **Q** in the preview window to stop.
+
+The script defaults to the existing `~/GEF_AI/runs/detect/runs/gef_toycar/weights/best.pt`
+model and detects all classes in that model. When the model has multiple classes,
+set `GEF_CLASS_NAME` to the exact class name to restrict detection. The default
+camera is `/dev/video0` (external Huawei HiCamera in the current device listing);
+`/dev/video2` is the laptop camera in the current setup. Inference runs locally
+on the laptop CPU and only the count JSON is sent to Railway.
+
+
 ## Maps, routing and addresses
 
 Leaflet code/CSS/icons are bundled, so map-library startup does not depend on a CDN. Map tiles are still external. OSM's community tile server is best effort, has no SLA, and is not unlimited production infrastructure. Keep attribution visible; honor normal browser caching/Referer; no bulk prefetch/offline downloading. For production traffic, choose an appropriate OSM-derived tile service, restrict any public token to your domain, and configure a permitted fallback. Review the [OSM tile policy](https://operations.osmfoundation.org/policies/tiles/).

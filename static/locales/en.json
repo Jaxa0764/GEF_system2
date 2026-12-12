@@ -340,5 +340,17 @@
   "validationRequired": "Complete this field.",
   "validationShort": "Enter at least {min} characters.",
   "validationRange": "Enter a value within the allowed range.",
-  "approximateDistance": "Approximate distance"
+  "approximateDistance": "Approximate distance",
+  "queueCars": "{n} cars",
+  "queueGreen": "Free",
+  "queueYellow": "Moderately busy",
+  "queueRed": "Busy",
+  "queueUnknown": "Queue status unavailable",
+  "e.CAMERA_INGEST_UNCONFIGURED": "The AI camera API key is not configured on the server.",
+  "e.CAMERA_UNAUTHORIZED": "The AI camera API key is invalid.",
+  "e.CAMERA_TIMESTAMP_INVALID": "The frame timestamp is invalid or too old.",
+  "e.CATEGORY_NOT_OFFERED": "This station does not offer the selected category.",
+  "e.CAMERA_READING_OUT_OF_ORDER": "An older camera reading was rejected.",
+  "e.TELEGRAM_WEBAPP_URL_REQUIRED": "The HTTPS Telegram Mini App URL is not configured.",
+  "e.TELEGRAM_DELIVERY_FAILED": "Telegram message delivery failed."
 }

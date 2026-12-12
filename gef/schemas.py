@@ -113,6 +113,66 @@ class StationInput(Point):
             raise ValueError('DUPLICATE_PRODUCT')
         return self
 
+class AIQueueReading(Strict):
+    station_id: int = Field(gt=0, strict=True)
+    camera_id: str = Field(min_length=3, max_length=64)
+    category: Literal['fuel', 'metan', 'propan', 'elektr']
+    cars: int = Field(ge=0, le=500, strict=True)
+    captured_at: datetime
+    @field_validator('camera_id')
+    @classmethod
+    def valid_camera_id(cls, value):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{3,64}", value):
+            raise ValueError('CAMERA_ID_INVALID')
+        return value
+    @field_validator('captured_at')
+    @classmethod
+    def timezone_required(cls, value):
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError('TIMEZONE_REQUIRED')
+        return value
+
+class RouteInput(Point):
+    station_id: int = Field(gt=0)
+    origin_kind: Literal['live','manual']
+    route_id: str | None = Field(default=None, max_length=64)
+
+class Arrival(Point):
+    route_id: str = Field(max_length=64)
+    accuracy: float = Field(gt=0, le=100)
+    position_timestamp: datetime
+    confirmed: bool
+
+class Stars(Strict):
+    stars: int = Field(ge=1, le=5)
+
+class Message(Strict):
+    message: str = Field(min_length=5, max_length=4000)
+    @field_validator('message')
+    @classmethod
+    def nonblank(cls,value):
+        if len(value.strip())<5: raise ValueError('MESSAGE_REQUIRED')
+        return value.strip()
+
+class Chat(Strict):
+    message: str = Field(min_length=1, max_length=1500)
+    language: Literal['uz','ru','en'] = 'uz'
+    origin: Point | None = None
+
+class SupportStatus(Strict):
+    status: Literal['new','in_progress','resolved']
+
+class TelegramData(Strict):
+    init_data: str = Field(max_length=16000)
+
+class BotRegistration(BaseModel):
+    model_config = ConfigDict(extra='ignore', str_strip_whitespace=True)
+    telegram_id: int
+    first_name: str = Field(default='', max_length=80)
+    last_name: str = Field(default='', max_length=80)
+    username: str = Field(default='', max_length=64)
+    phone_number: str = Field(default='', max_length=32)
+
 class RouteInput(Point):
     station_id: int = Field(gt=0)
     origin_kind: Literal['live','manual']

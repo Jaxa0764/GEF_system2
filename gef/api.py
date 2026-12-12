@@ -15,8 +15,8 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from .db import get_db, new_session
 from .config import settings
 from .errors import AppError
-from .models import User, Session, Recovery, Station, Product, Favorite, Rating, Visit, RouteSession, Support, Audit, utcnow
-from .schemas import Registration, Login, Reset, Names, Password, Preferences, StationInput, RouteInput, Arrival, Stars, Message, Chat, SupportStatus, TelegramData, BotRegistration
+from .models import User, Session, Recovery, Station, Product, QueueState, Favorite, Rating, Visit, RouteSession, Support, Audit, utcnow
+from .schemas import Registration, Login, Reset, Names, Password, Preferences, StationInput, RouteInput, Arrival, Stars, Message, Chat, SupportStatus, TelegramData, BotRegistration, AIQueueReading
 from .security import optional_user, require_user, require_admin, digest, password_hash, password_ok, safe_user, recovery_code, sign_in, aware, limit, client_key
 from .stations import listing, public_station, serialize, stats_map, distance
 from .providers import reverse_geocode, road_route
@@ -109,7 +109,9 @@ def config():
             'tile_fallback_url':cfg.tile_fallback_url,'tile_fallback_attribution':cfg.tile_fallback_attribution,
             'routing_configured':bool(cfg.routing_url),'geocoding_configured':bool(cfg.geocoding_url),
             'ai_configured':bool(cfg.ai_key),'telegram_configured':bool(cfg.telegram_token),'support_url':cfg.support_url,
-            'pressure_fresh_hours':cfg.pressure_hours,'poll_seconds':25,'setup_required':bool(cfg.problem())}
+            'pressure_fresh_hours':cfg.pressure_hours,'poll_seconds':25,'setup_required':bool(cfg.problem()),
+            'camera_queue_configured':len(cfg.camera_api_key)>=32,'queue_fresh_seconds':max(30,min(3600,cfg.queue_fresh_seconds)),
+            'queue_green_max':max(0,min(499,cfg.queue_green_max)),'queue_yellow_max':max(max(0,min(499,cfg.queue_green_max))+1,min(500,cfg.queue_yellow_max))}
 
 @router.post('/auth/register',status_code=201)
 def register(payload:Registration,request:Request,response:Response,db=Depends(get_db)):
@@ -195,6 +197,72 @@ async def avatar(file:UploadFile=File(...),user=Depends(require_user),db=Depends
 def get_avatar(user=Depends(require_user)):
     if not user.avatar: raise AppError('NOT_FOUND',404)
     return Response(user.avatar,media_type='image/webp',headers={'Cache-Control':'private, no-store'})
+
+
+@router.post('/ai/queue')
+def ingest_ai_queue(payload: AIQueueReading, camera_key: str | None = Header(default=None, alias='X-GEF-Camera-Key'), db=Depends(get_db)):
+    """Receive one small JSON queue reading from the trusted local AI laptop."""
+    expected = settings().camera_api_key
+    if len(expected) < 32:
+        raise AppError('CAMERA_INGEST_UNCONFIGURED', 503)
+    if not camera_key or not hmac.compare_digest(expected, camera_key):
+        raise AppError('CAMERA_UNAUTHORIZED', 401)
+
+    # The laptop sends a timezone-aware capture timestamp, not the time it
+    # happened to finish uploading the frame.
+    captured_at = aware(payload.captured_at)
+    now = utcnow()
+    age = (now - captured_at).total_seconds()
+    if age < -120 or age > 300:
+        raise AppError('CAMERA_TIMESTAMP_INVALID', 422)
+
+    limit(db, 'ai_queue', payload.camera_id, 10, 60)
+    station = public_station(db, payload.station_id)
+    if not any(product.category == payload.category for product in station.products):
+        raise AppError('CATEGORY_NOT_OFFERED', 422)
+
+    green_max = max(0, min(499, settings().queue_green_max))
+    yellow_max = max(green_max + 1, min(500, settings().queue_yellow_max))
+    status = 'green' if payload.cars <= green_max else 'yellow' if payload.cars <= yellow_max else 'red'
+    current = db.scalar(
+        select(QueueState).where(
+            QueueState.station_id == station.id,
+            QueueState.camera_id == payload.camera_id,
+            QueueState.category == payload.category,
+        ).with_for_update()
+    )
+    if current and captured_at < aware(current.captured_at):
+        raise AppError('CAMERA_READING_OUT_OF_ORDER', 409)
+
+    if current:
+        current.cars = payload.cars
+        current.status = status
+        current.captured_at = captured_at
+        current.received_at = now
+        queue = current
+    else:
+        queue = QueueState(
+            station_id=station.id,
+            camera_id=payload.camera_id,
+            category=payload.category,
+            cars=payload.cars,
+            status=status,
+            captured_at=captured_at,
+            received_at=now,
+        )
+        db.add(queue)
+
+    db.commit()
+    return {
+        'ok': True,
+        'station_id': station.id,
+        'camera_id': payload.camera_id,
+        'category': payload.category,
+        'cars': payload.cars,
+        'status': status,
+        'captured_at': captured_at.isoformat(),
+        'received_at': now.isoformat(),
+    }
 
 @router.get('/stations')
 def stations(category:str='fuel',sort:str='default',open_now:bool=False,grade:str|None=None,unit:str|None=None,pressure_unit:str='bar',latitude:float|None=Query(None,ge=-90,le=90),longitude:float|None=Query(None,ge=-180,le=180),page:int=Query(1,ge=1,le=100000),per_page:int=Query(9,ge=1,le=100),q:str|None=Query(None,max_length=160),db=Depends(get_db)):

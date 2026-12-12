@@ -30,6 +30,10 @@ class Settings:
     telegram_webapp_url: str = field(default_factory=lambda: os.getenv('TELEGRAM_WEBAPP_URL', ''))
     support_url: str = field(default_factory=lambda: os.getenv('SUPPORT_CHAT_URL', 'https://t.me/WebShadoWin'))
     pressure_hours: int = field(default_factory=lambda: int(os.getenv('PRESSURE_FRESH_HOURS', '6')))
+    camera_api_key: str = field(default_factory=lambda: os.getenv('GEF_CAMERA_API_KEY', ''))
+    queue_fresh_seconds: int = field(default_factory=lambda: int(os.getenv('GEF_QUEUE_FRESH_SECONDS', '75')))
+    queue_green_max: int = field(default_factory=lambda: int(os.getenv('GEF_QUEUE_GREEN_MAX', '3')))
+    queue_yellow_max: int = field(default_factory=lambda: int(os.getenv('GEF_QUEUE_YELLOW_MAX', '6')))
     @property
     def production(self):
         return self.environment == 'production'
