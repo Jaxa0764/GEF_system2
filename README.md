@@ -141,9 +141,8 @@ submitted category (`fuel`, `metan`, `propan`, or `elektr`). Get IDs from
 
 The server calculates the status; the laptop sends only the observed count:
 
-- `0–3` cars: `green`
-- `4–6` cars: `yellow`
-- `7–9+` cars: `red`
+- Default thresholds: `0–3` cars are `green`, `4–6` are `yellow`, and `7+` are `red`.
+- Change `GEF_QUEUE_GREEN_MAX` and `GEF_QUEUE_YELLOW_MAX` in Railway Variables to tune those ranges; the server enforces a yellow threshold above the green threshold.
 
 The latest count is included in station and map responses. The map marker and
 station card show the matching traffic-light status for the selected category.
