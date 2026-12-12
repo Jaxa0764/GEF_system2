@@ -45,7 +45,8 @@ export function updateMarkers(stations){
   const queue=s.queue?.[state.category]||null;
   const fresh=queue&&!queue.stale&&['green','yellow','red'].includes(queue.status);
   const queueStatus=fresh?queue.status:'unknown';
-  const queueLabel=fresh?(queue.cars+' '+t('queueCars',{n:queue.cars})+' · '+t('queue'+queueStatus[0].toUpperCase()+queueStatus.slice(1))):t('queueUnknown');
+  const statusKey='queue'+queueStatus[0].toUpperCase()+queueStatus.slice(1);
+  const queueLabel=fresh?(queue.cars+' '+t('queueCars',{n:queue.cars})+' · '+t(statusKey)):t('queueUnknown');
   const markerClass=group.length>1?'station-marker cluster-marker':'station-marker queue-'+queueStatus;
   const marker=L.marker([s.latitude,s.longitude],{icon:L.divIcon({className:markerClass,html:group.length>1?String(group.length):icon({fuel:'fuel',metan:'gas',propan:'flame',elektr:'bolt'}[state.category]),iconSize:[32,36],iconAnchor:[16,36]})});
   if(group.length>1){marker.on('click',()=>map.fitBounds(group.map(x=>[x.latitude,x.longitude]),{maxZoom:16,padding:[30,30]}))}
