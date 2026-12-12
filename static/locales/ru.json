@@ -351,5 +351,6 @@
   "e.CAMERA_TIMESTAMP_INVALID": "Время кадра неверное или слишком старое.",
   "e.CATEGORY_NOT_OFFERED": "На этой станции нет выбранной услуги.",
   "e.CAMERA_READING_OUT_OF_ORDER": "Устаревшее показание камеры отклонено.",
-  "e.TELEGRAM_WEBAPP_URL_REQUIRED": "Для открытия Mini App не настроен HTTPS-адрес Telegram."
+  "e.TELEGRAM_WEBAPP_URL_REQUIRED": "Для открытия Mini App не настроен HTTPS-адрес Telegram.",
+  "e.TELEGRAM_DELIVERY_FAILED": "Не удалось отправить сообщение в Telegram."
 }
