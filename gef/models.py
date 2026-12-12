@@ -56,6 +56,7 @@ class Station(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     products: Mapped[list['Product']] = relationship(cascade='all, delete-orphan', lazy='selectin')
+    queue_states: Mapped[list['QueueState']] = relationship(cascade='all, delete-orphan', lazy='selectin')
 
 class Product(Base):
     __tablename__ = 'products'
@@ -73,6 +74,22 @@ class Product(Base):
     power_kw: Mapped[float | None] = mapped_column(Float)
     connectors: Mapped[list] = mapped_column(JSON, default=list)
     connector_available: Mapped[int | None] = mapped_column(Integer)
+
+class QueueState(Base):
+    __tablename__ = 'station_queues'
+    __table_args__ = (
+        UniqueConstraint('station_id', 'camera_id', 'category', name='uq_station_queue_source'),
+        CheckConstraint('cars >= 0 AND cars <= 500'),
+        Index('ix_station_queues_station_id', 'station_id'),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    station_id: Mapped[int] = mapped_column(ForeignKey('stations.id', ondelete='CASCADE'))
+    camera_id: Mapped[str] = mapped_column(String(64))
+    category: Mapped[str] = mapped_column(String(12))
+    cars: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(10))
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 class Favorite(Base):
     __tablename__ = 'favorites'
