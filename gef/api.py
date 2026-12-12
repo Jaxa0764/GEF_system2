@@ -110,7 +110,8 @@ def config():
             'routing_configured':bool(cfg.routing_url),'geocoding_configured':bool(cfg.geocoding_url),
             'ai_configured':bool(cfg.ai_key),'telegram_configured':bool(cfg.telegram_token),'support_url':cfg.support_url,
             'pressure_fresh_hours':cfg.pressure_hours,'poll_seconds':25,'setup_required':bool(cfg.problem()),
-            'camera_queue_configured':len(cfg.camera_api_key)>=32,'queue_fresh_seconds':max(30,min(3600,cfg.queue_fresh_seconds))}
+            'camera_queue_configured':len(cfg.camera_api_key)>=32,'queue_fresh_seconds':max(30,min(3600,cfg.queue_fresh_seconds)),
+            'queue_green_max':max(0,min(499,cfg.queue_green_max)),'queue_yellow_max':max(max(0,min(499,cfg.queue_green_max))+1,min(500,cfg.queue_yellow_max))}
 
 @router.post('/auth/register',status_code=201)
 def register(payload:Registration,request:Request,response:Response,db=Depends(get_db)):
@@ -220,7 +221,9 @@ def ingest_ai_queue(payload: AIQueueReading, camera_key: str | None = Header(def
     if not any(product.category == payload.category for product in station.products):
         raise AppError('CATEGORY_NOT_OFFERED', 422)
 
-    status = 'green' if payload.cars <= 3 else 'yellow' if payload.cars <= 6 else 'red'
+    green_max = max(0, min(499, settings().queue_green_max))
+    yellow_max = max(green_max + 1, min(500, settings().queue_yellow_max))
+    status = 'green' if payload.cars <= green_max else 'yellow' if payload.cars <= yellow_max else 'red'
     current = db.scalar(
         select(QueueState).where(
             QueueState.station_id == station.id,
