@@ -340,5 +340,10 @@
   "validationRequired": "Bu maydonni to‘ldiring.",
   "validationShort": "Kamida {min} belgi kiriting.",
   "validationRange": "Ruxsat etilgan oraliqdagi qiymatni kiriting.",
-  "approximateDistance": "Taxminiy masofa"
+  "approximateDistance": "Taxminiy masofa",
+  "queueCars": "{n} ta mashina",
+  "queueGreen": "Erkin",
+  "queueYellow": "O‘rtacha band",
+  "queueRed": "Band",
+  "queueUnknown": "Navbat holati noma’lum"
 }
