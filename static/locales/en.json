@@ -350,5 +350,6 @@
   "e.CAMERA_UNAUTHORIZED": "The AI camera API key is invalid.",
   "e.CAMERA_TIMESTAMP_INVALID": "The frame timestamp is invalid or too old.",
   "e.CATEGORY_NOT_OFFERED": "This station does not offer the selected category.",
-  "e.CAMERA_READING_OUT_OF_ORDER": "An older camera reading was rejected."
+  "e.CAMERA_READING_OUT_OF_ORDER": "An older camera reading was rejected.",
+  "e.TELEGRAM_WEBAPP_URL_REQUIRED": "The HTTPS Telegram Mini App URL is not configured."
 }
