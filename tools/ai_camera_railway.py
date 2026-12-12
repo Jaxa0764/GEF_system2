@@ -142,15 +142,15 @@ def main() -> int:
         raise SystemExit("[GEF AI] GEF_CATEGORY fuel/metan/propan/elektr bo‘lishi kerak.")
 
     camera_id = os.getenv("GEF_CAMERA_ID", "hicamera_01").strip()
-    camera_device = os.getenv("GEF_CAMERA_DEVICE", "/dev/video2").strip()
+    camera_device = os.getenv("GEF_CAMERA_DEVICE", "/dev/video0").strip()
     model_path = Path(os.getenv(
         "GEF_MODEL",
-        str(Path.home() / "GEF_AI/runs/detect/runs/gef_training/toycar_v2/weights/best.pt"),
+        str(Path.home() / "GEF_AI/runs/detect/runs/gef_toycar/weights/best.pt"),
     )).expanduser()
     roi_path = Path(os.getenv("GEF_ROI_FILE", str(Path.home() / "GEF_AI/roi.json"))).expanduser()
     interval = max(5, int(os.getenv("GEF_SEND_INTERVAL_SECONDS", "20")))
     confidence = min(0.95, max(0.05, float(os.getenv("GEF_CONF", "0.45"))))
-    class_filter = normalize_class(os.getenv("GEF_CLASS_NAME", "toy_car"))
+    class_filter = normalize_class(os.getenv("GEF_CLASS_NAME", "").strip())
 
     if not model_path.is_file():
         raise SystemExit(f"[GEF AI] Model topilmadi: {model_path}")
@@ -160,7 +160,8 @@ def main() -> int:
     names = model.names
     class_items = names.items() if isinstance(names, dict) else enumerate(names)
     available = {int(i): str(name) for i, name in class_items}
-    selected_ids = {i for i, name in available.items() if normalize_class(name) == class_filter}
+    selected_ids = ({i for i, name in available.items() if normalize_class(name) == class_filter}
+                    if class_filter else set(available))
     if not selected_ids:
         print("[GEF AI] Model class nomlari:", available)
         raise SystemExit(
