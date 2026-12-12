@@ -40,6 +40,15 @@ def test_ai_camera_queue_requires_a_secret_and_maps_thresholds(client, station, 
         assert response.json()["cars"] == cars
         assert response.json()["status"] == expected
 
+    monkeypatch.setenv("GEF_QUEUE_GREEN_MAX", "2")
+    monkeypatch.setenv("GEF_QUEUE_YELLOW_MAX", "5")
+    settings.cache_clear()
+    payload["cars"] = 3
+    payload["captured_at"] = utcnow().isoformat()
+    custom = client.post(endpoint, json=payload, headers={"X-GEF-Camera-Key": camera_key})
+    assert custom.status_code == 200
+    assert custom.json()["status"] == "yellow"
+
     # A single station/camera/category row is updated instead of duplicated.
     with new_session() as db:
         rows = db.scalars(select(QueueState).where(
