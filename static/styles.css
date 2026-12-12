@@ -8,3 +8,18 @@
 @media(max-width:450px){.station-grid{grid-template-columns:1fr}.card-head{padding:17px 16px 10px}.card-symbol{width:35px;height:35px}.card-name{font-size:13px}.card-address{padding:0 16px;font-size:10px;min-height:20px}.card-data{padding:8px 16px 11px;min-height:65px}.product-row{font-size:10px;margin:7px 0}.product-row strong{font-size:14px}.product-unit{font-size:10px!important}.product-extra{font-size:10px}.card-meta{padding:10px 16px;font-size:10px}.card-updated{padding:0 16px 10px;font-size:9px}.card-bottom{padding:0 16px 15px}.card-bottom .button{font-size:11px;min-height:36px}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.map-shell{height:300px}.top-actions{gap:3px}.mobile-brand{font-size:14px}.brand img{width:28px}.location-line strong{max-width:45vw}.list-heading h2{font-size:19px}.filter{font-size:8px}.filter svg{width:12px}.filter:first-child{flex:1.2}.filter-extra{flex-wrap:wrap}.switch-label{font-size:9px}.categories{gap:6px}.category{font-size:10px}.chat-result{align-items:flex-start;flex-direction:column}.chat-result .button{margin-left:0}.product-editor>.form-grid{grid-template-columns:1fr}.product-editor{padding:13px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .chat-products{margin-top:8px;min-width:180px}.chat-result>div{flex:1;min-width:0}.chat-products .product-row{font-size:10px}.chat-products .product-row strong{font-size:12px}
+
+/* Live AI camera queue indicators */
+.station-marker.queue-green{background:#16a34a}
+.station-marker.queue-yellow{background:#eab308;color:#1f2937}
+.station-marker.queue-red{background:#dc2626}
+.station-marker.queue-unknown{background:#64748b}
+.queue-badge{display:inline-flex;align-items:center;gap:4px;margin-top:5px;padding:4px 7px;border-radius:6px;font-size:9px;font-weight:700;line-height:1.35;white-space:normal}
+.queue-badge.green{background:#dcfce7;color:#166534}
+.queue-badge.yellow{background:#fef9c3;color:#854d0e}
+.queue-badge.red{background:#fee2e2;color:#991b1b}
+.queue-badge.unknown{background:#e2e8f0;color:#334155}
+html[data-theme=dark] .queue-badge.green{background:#14532d;color:#bbf7d0}
+html[data-theme=dark] .queue-badge.yellow{background:#713f12;color:#fef08a}
+html[data-theme=dark] .queue-badge.red{background:#7f1d1d;color:#fecaca}
+html[data-theme=dark] .queue-badge.unknown{background:#334155;color:#e2e8f0}
