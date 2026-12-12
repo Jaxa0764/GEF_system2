@@ -340,5 +340,10 @@
   "validationRequired": "Complete this field.",
   "validationShort": "Enter at least {min} characters.",
   "validationRange": "Enter a value within the allowed range.",
-  "approximateDistance": "Approximate distance"
+  "approximateDistance": "Approximate distance",
+  "queueCars": "{n} cars",
+  "queueGreen": "Free",
+  "queueYellow": "Moderately busy",
+  "queueRed": "Busy",
+  "queueUnknown": "Queue status unavailable"
 }
